@@ -1,0 +1,53 @@
+[200~cat > .gitignore << 'EOF'
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Data
+*.npy
+*.pkl
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Outputs (git-ignored, but folder exists)
+outputs/plots/*
+outputs/models/*
+!outputs/plots/.gitkeep
+!outputs/models/.gitkeep
+EOF~
