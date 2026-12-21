@@ -1,5 +1,5 @@
 """
-Phase 8 — Classification Module
+Phase 8 - Classification Module
 ==================================
 
 Trains three supervised classifiers to predict quality_label from the 16
@@ -8,7 +8,7 @@ hand-crafted features extracted in Phase 4.
 Models:
     1. Logistic Regression  (requires StandardScaler)
     2. Random Forest        (no scaling needed)
-    3. Support Vector Machine — RBF kernel (requires StandardScaler)
+    3. Support Vector Machine - RBF kernel (requires StandardScaler)
 
 Target:  quality_label (4 classes: correct / partial / incorrect / needs_review)
 Split:   80/20 stratified, random_state=42
@@ -264,7 +264,7 @@ def evaluate_model(
     cm = confusion_matrix(y_test, y_pred)
 
     print(f"\n{'─' * 50}")
-    print(f"  {model_name} — Test F1 (weighted): {f1:.4f}")
+    print(f"  {model_name} - Test F1 (weighted): {f1:.4f}")
     print(f"{'─' * 50}")
     print(report)
 

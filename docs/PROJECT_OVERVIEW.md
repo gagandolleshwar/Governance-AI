@@ -1,10 +1,12 @@
-# AI Governance Dataset Project — Overview
+# AI Governance Dataset Project - Overview
+
+> This is the plan from before the project was built. The [README](../README.md) describes how it ended up.
 
 ---
 
 ## 1. Project Intent
 
-This project builds an **AI Response Quality Evaluation System** — a full
+This project builds an **AI Response Quality Evaluation System** - a full
 end-to-end data science pipeline that:
 
 1. Works with a purpose-built synthetic dataset of AI prompt-response pairs
@@ -59,8 +61,8 @@ Claude Sonnet 4.6.
 | No paid APIs     | All pipeline steps run offline/locally after data generation|
 | Language         | Python 3.10+                                                |
 | Local LLM        | Ollama + gemma3:4b (available but not used in pipeline)     |
-| Dataset          | Pre-generated — do NOT regenerate or modify                 |
-| Scope            | Academic project — clean, documented, reproducible          |
+| Dataset          | Pre-generated - do NOT regenerate or modify                 |
+| Scope            | Academic project - clean, documented, reproducible          |
 
 ---
 
@@ -128,14 +130,14 @@ repeated responses).
 
 | Dimension    | Values                                                              |
 |--------------|---------------------------------------------------------------------|
-| Labels       | 300 each — perfectly balanced across all 4 classes                 |
+| Labels       | 300 each - perfectly balanced across all 4 classes                 |
 | Domains      | science (384) / math (296) / history (292) / general_knowledge (228)|
 | Prompt types | question (628) / command (572)                                      |
 | Complexity   | medium (456) / low (376) / high (368)                              |
 
 ### 6.4 Prompt Design Philosophy
 
-Each prompt has exactly 4 response variants — one per quality label.
+Each prompt has exactly 4 response variants - one per quality label.
 Prompts deliberately mix two tones:
 
 - Human-casual: "Why do we get goosebumps?", "Can money buy happiness?"
@@ -198,9 +200,9 @@ ai-governance-dataset/
 
 | Phase | Name                 | Input                          | Output                         | Status     |
 |-------|----------------------|--------------------------------|--------------------------------|------------|
-| 1     | Project Scoping      | —                              | Goals, constraints, stack      | ✅ Done    |
-| 2     | Schema Design        | —                              | 10-column schema, rubric       | ✅ Done    |
-| 3     | Data Generation      | —                              | master_dataset_1200records.csv | ✅ Done    |
+| 1     | Project Scoping      | -                              | Goals, constraints, stack      | ✅ Done    |
+| 2     | Schema Design        | -                              | 10-column schema, rubric       | ✅ Done    |
+| 3     | Data Generation      | -                              | master_dataset_1200records.csv | ✅ Done    |
 | 4     | Feature Extraction   | master CSV                     | features_dataset.csv           | 🔲 Next    |
 | 5     | Embeddings           | master CSV                     | embeddings.npy                 | 🔲 Pending |
 | 6     | Visualization        | embeddings.npy                 | t-SNE / UMAP plots             | 🔲 Pending |
@@ -233,7 +235,7 @@ ai-governance-dataset/
    (load its own inputs, save its own outputs).
 
 3. **Clean code in src/, exploration in notebooks/.** Notebooks call
-   functions from src/ modules — they do not contain raw logic.
+   functions from src/ modules - they do not contain raw logic.
 
 4. **Set random_state=42 everywhere** (train/test split, KMeans, PCA, etc.)
    for full reproducibility.
@@ -241,7 +243,7 @@ ai-governance-dataset/
 5. **No paid APIs in Phases 4–10.** Everything runs offline.
 
 6. **The dataset is already balanced.** Do not apply class weighting,
-   oversampling, or SMOTE — it is already 300 per class.
+   oversampling, or SMOTE - it is already 300 per class.
 
 7. **Document every notebook** with a markdown header cell explaining:
    - What this phase does

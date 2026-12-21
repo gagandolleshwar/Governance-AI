@@ -1,0 +1,14 @@
+features,model,row_split_f1,prompt_split_f1,prompt_split_corrected_f1,sd
+Always one class,Majority,0.1,0.1,0.1,0.0
+Length only (3),Logistic Regression,0.6505,0.6522,0.6522,0.0264
+16 features,Logistic Regression,0.6983,0.7088,0.7079,0.0278
+16 features,SVM (RBF),0.6669,0.6863,0.6952,0.0225
+16 features,Random Forest,0.6661,0.7026,0.7087,0.0264
+16 features minus length (13),Logistic Regression,0.4594,0.4727,0.4506,0.0207
+Embeddings (384),Logistic Regression,0.5208,0.5469,0.5469,0.0209
+PCA-138,Logistic Regression,0.3411,0.4629,0.4629,0.021
+Combined (400),Logistic Regression,0.6238,0.6493,0.6483,0.0163
+16 features + PCA-138 (154),Logistic Regression,0.6174,0.6929,0.6926,0.0249
+"16 features, tuned",Logistic Regression,,,0.7079,0.0278
+"Embeddings (384), tuned",Logistic Regression,,,0.5941,0.0172
+"Combined (400), tuned",Logistic Regression,,,0.6994,0.0207

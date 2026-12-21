@@ -1,11 +1,13 @@
-# AI Governance Dataset Project — Phase Specifications
+# AI Governance Dataset Project - Phase Specifications
+
+> This is the plan from before the project was built. The [README](../README.md) describes how it ended up.
 
 > Read PROJECT_OVERVIEW.md first for project goals, dataset schema, and constraints.
 > This file contains detailed technical specifications for every phase.
 
 ---
 
-## PHASE 4 — Feature Extraction
+## PHASE 4 - Feature Extraction
 
 ### Objective
 Convert raw text columns (prompt, response) and categorical columns (domain,
@@ -25,8 +27,8 @@ complexity) into 16 numerical features suitable for machine learning.
 - No missing values allowed
 
 ### Deliverables
-- `src/features.py` — All feature extraction functions (importable module)
-- `notebooks/04_feature_extraction.ipynb` — Runs extraction, validates output,
+- `src/features.py` - All feature extraction functions (importable module)
+- `notebooks/04_feature_extraction.ipynb` - Runs extraction, validates output,
   prints summary statistics
 
 ### The 16 Features
@@ -35,7 +37,7 @@ complexity) into 16 numerical features suitable for machine learning.
 
 **1. response_length** (int)
 - Definition: Character count of the response string
-- Note: Already present in master CSV — validate it matches re-computation
+- Note: Already present in master CSV - validate it matches re-computation
 - Validation: `df['response'].str.len() == df['response_length']` must be True for all rows
 
 **2. prompt_length** (int)
@@ -65,7 +67,7 @@ complexity) into 16 numerical features suitable for machine learning.
   ratio   = overlap / (len(prompt_words) + 1e-6)
   ```
 - Purpose: Measures whether the response addresses the prompt directly
-- Note: No stopword removal — intentional, keeps computation simple and fast
+- Note: No stopword removal - intentional, keeps computation simple and fast
 
 #### Group C: Linguistic Style Features
 
@@ -86,7 +88,7 @@ complexity) into 16 numerical features suitable for machine learning.
 - Purpose: incorrect responses sometimes use strong negations incorrectly
 
 **8. contains_numeric** (int, 0 or 1)
-- Definition: Boolean flag — does the response contain any digit?
+- Definition: Boolean flag - does the response contain any digit?
 - Regex: `bool(re.search(r'\d', response))`
 - Cast to int (0 or 1) for ML compatibility
 - Purpose: Specific factual responses often contain numbers (dates, percentages)
@@ -149,7 +151,7 @@ After saving, print:
 
 ---
 
-## PHASE 5 — Embedding Generation
+## PHASE 5 - Embedding Generation
 
 ### Objective
 Convert each prompt-response pair into a dense 384-dimensional semantic
@@ -160,8 +162,8 @@ vector using a pre-trained sentence transformer model.
 - `data/processed/features_dataset.csv` (for record_id alignment)
 
 ### Output
-- `outputs/embeddings.npy` — numpy array of shape (1200, 384), dtype float32
-- `data/processed/embeddings_metadata.csv` — record_id, prompt_id,
+- `outputs/embeddings.npy` - numpy array of shape (1200, 384), dtype float32
+- `data/processed/embeddings_metadata.csv` - record_id, prompt_id,
   quality_label, quality_score (row index maps to embeddings.npy row)
 
 ### Model
@@ -198,21 +200,21 @@ metadata_df.to_csv('data/processed/embeddings_metadata.csv', index=False)
 ```
 
 ### Deliverables
-- `src/embeddings.py` — `generate_embeddings(df)` function
-- `notebooks/05_embeddings.ipynb` — Loads CSV, generates embeddings, validates,
+- `src/embeddings.py` - `generate_embeddings(df)` function
+- `notebooks/05_embeddings.ipynb` - Loads CSV, generates embeddings, validates,
   saves npy and metadata CSV
 
 ---
 
-## PHASE 6 — Visualization
+## PHASE 6 - Visualization
 
 ### Objective
 Reduce 384-dimensional embeddings to 2D and visualize quality label
 separation using t-SNE and UMAP.
 
 ### Input
-- `outputs/embeddings.npy` — shape (1200, 384)
-- `data/processed/embeddings_metadata.csv` — for color labels
+- `outputs/embeddings.npy` - shape (1200, 384)
+- `data/processed/embeddings_metadata.csv` - for color labels
 
 ### Output
 - `outputs/plots/tsne_plot.png`
@@ -271,7 +273,7 @@ embeddings_2d_umap = reducer.fit_transform(embeddings_pca)
 
 ---
 
-## PHASE 7 — Clustering
+## PHASE 7 - Clustering
 
 ### Objective
 Apply K-Means clustering to embeddings to discover natural groupings and
@@ -288,7 +290,7 @@ compare discovered clusters to known quality labels.
 
 ### Clustering Approach
 
-**Step 1: Baseline — k=4 (matching number of quality classes)**
+**Step 1: Baseline - k=4 (matching number of quality classes)**
 ```python
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
@@ -299,7 +301,7 @@ sil_score = silhouette_score(embeddings_pca, cluster_labels)
 print(f"Silhouette score (k=4): {sil_score:.4f}")
 ```
 
-**Step 2: Elbow analysis — try k from 2 to 10**
+**Step 2: Elbow analysis - try k from 2 to 10**
 ```python
 inertias = []
 silhouette_scores = []
@@ -332,7 +334,7 @@ assert len(df) == 1200
 ```
 
 ### Deliverables
-- `src/clustering.py` — `run_kmeans(embeddings, k)` and
+- `src/clustering.py` - `run_kmeans(embeddings, k)` and
   `elbow_analysis(embeddings, k_range)` functions
 - `notebooks/07_clustering.ipynb`
 - Saved `data/processed/cluster_assignments.csv`
@@ -340,15 +342,15 @@ assert len(df) == 1200
 
 ---
 
-## PHASE 8 — Classification
+## PHASE 8 - Classification
 
 ### Objective
 Train supervised classification models to predict `quality_label` from
 features extracted in Phase 4 (and optionally combined with embeddings).
 
 ### Input
-- `data/processed/features_dataset.csv` — 16 features
-- (Optional) `outputs/embeddings.npy` — for embedding-augmented models
+- `data/processed/features_dataset.csv` - 16 features
+- (Optional) `outputs/embeddings.npy` - for embedding-augmented models
 
 ### Output
 - Trained model files: `outputs/models/logistic_regression.pkl`,
@@ -356,13 +358,13 @@ features extracted in Phase 4 (and optionally combined with embeddings).
 
 ### Feature Sets
 
-**Feature Set A — Text features only (16 columns)**
+**Feature Set A - Text features only (16 columns)**
 Use all 16 features from features_dataset.csv.
 
-**Feature Set B — Embeddings only (384 columns)**
+**Feature Set B - Embeddings only (384 columns)**
 Use embeddings.npy directly as feature matrix.
 
-**Feature Set C — Combined (400 columns)**
+**Feature Set C - Combined (400 columns)**
 Concatenate Feature Set A + Feature Set B.
 Start with Feature Set A. If time permits, try B and C.
 
@@ -435,13 +437,13 @@ with open('outputs/models/logistic_regression.pkl', 'wb') as f:
 ```
 
 ### Deliverables
-- `src/models.py` — Training, scaling, saving functions
+- `src/models.py` - Training, scaling, saving functions
 - `notebooks/08_classification.ipynb`
 - All 3 model pkl files saved to `outputs/models/`
 
 ---
 
-## PHASE 9 — Evaluation
+## PHASE 9 - Evaluation
 
 ### Objective
 Comprehensively evaluate all three trained models and produce the metrics
@@ -517,7 +519,7 @@ After identifying the best model:
 
 ---
 
-## PHASE 10 — Streamlit Dashboard (Governance Console)
+## PHASE 10 - Streamlit Dashboard (Governance Console)
 
 ### Objective
 Build an interactive local dashboard where users can:
@@ -531,7 +533,7 @@ Build an interactive local dashboard where users can:
 - `data/raw/master_dataset_1200records.csv`
 - `data/processed/features_dataset.csv`
 - `data/processed/cluster_assignments.csv`
-- `outputs/models/` — best performing model pkl
+- `outputs/models/` - best performing model pkl
 - `outputs/embeddings.npy` (for cluster display)
 
 ### File
@@ -574,7 +576,7 @@ streamlit run dashboard/app.py
 ```
 
 ### Deliverables
-- `dashboard/app.py` — complete Streamlit application
+- `dashboard/app.py` - complete Streamlit application
 - All data loaded from local files (no API calls)
 - Must run on MacBook Air M4 without errors
 

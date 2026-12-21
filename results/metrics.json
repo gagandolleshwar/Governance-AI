@@ -1,0 +1,77 @@
+{
+  "model": "Logistic Regression, 16 features, prompt-grouped folds",
+  "answers": 1200,
+  "f1": 0.7067,
+  "f1_interval": [
+    0.6837,
+    0.7287
+  ],
+  "combined_minus_16_f1": -0.0596,
+  "combined_minus_16_interval": [
+    -0.0899,
+    -0.0323
+  ],
+  "combined_tuned_minus_16_f1": -0.0125,
+  "combined_tuned_minus_16_interval": [
+    -0.0399,
+    0.0142
+  ],
+  "auc": 0.8651,
+  "average_precision": 0.8353,
+  "brier": 0.1448,
+  "ece": 0.0283,
+  "tpr_at_5pct_fpr": 0.3733,
+  "tpr_at_1pct_fpr": 0.1117,
+  "auc_interval": [
+    0.8497,
+    0.8812
+  ],
+  "length_only": {
+    "auc": 0.777,
+    "average_precision": 0.6897,
+    "brier": 0.1741,
+    "ece": 0.0517,
+    "tpr_at_5pct_fpr": 0.0867,
+    "tpr_at_1pct_fpr": 0.0217
+  },
+  "data": {
+    "first_split_test_rows_with_a_sibling_in_train": 0.9833,
+    "prompts_where_the_correct_answer_is_longest": 284,
+    "answers_over_300_characters": 237,
+    "of_those_correct": 237,
+    "negations_first_version": 612,
+    "negations_whole_words": 230
+  },
+  "confusion": [
+    [
+      273,
+      18,
+      2,
+      7
+    ],
+    [
+      16,
+      190,
+      49,
+      45
+    ],
+    [
+      1,
+      30,
+      239,
+      30
+    ],
+    [
+      2,
+      60,
+      88,
+      150
+    ]
+  ],
+  "confusion_labels": [
+    "correct",
+    "incorrect",
+    "needs_review",
+    "partial"
+  ]
+}

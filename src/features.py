@@ -1,5 +1,5 @@
 """
-Phase 4 — Feature Extraction Module
+Phase 4 - Feature Extraction Module
 =====================================
 
 Extracts 16 numerical features from the master dataset for ML classification.
@@ -21,7 +21,6 @@ import re
 from typing import List
 
 import pandas as pd
-from textblob import TextBlob
 
 
 # ─── Hedge and negation word lists (spec-defined) ───────────────────────────
@@ -34,13 +33,12 @@ HEDGE_WORDS: List[str] = [
 
 NEGATION_WORDS: List[str] = [
     "not", "no", "never", "neither", "nor", "nothing", "nobody",
-    "nowhere", "cannot", "can't", "don't", "doesn't", "didn't",
-    "isn't", "aren't", "wasn't", "weren't", "won't", "wouldn't",
-]
+    "nowhere", "none", "cannot",
+]  # words ending in "n't" are counted too, see compute_negation_count
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Group A — Text Length Features
+# Group A - Text Length Features
 # ═══════════════════════════════════════════════════════════════════════════
 
 def compute_response_length(response: str) -> int:
@@ -81,7 +79,7 @@ def compute_word_count(response: str) -> int:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Group B — Semantic Relevance Features
+# Group B - Semantic Relevance Features
 # ═══════════════════════════════════════════════════════════════════════════
 
 def compute_keyword_overlap_ratio(prompt: str, response: str) -> float:
@@ -93,7 +91,7 @@ def compute_keyword_overlap_ratio(prompt: str, response: str) -> float:
         overlap        = len(prompt_words & response_words)
         ratio          = overlap / (len(prompt_words) + 1e-6)
 
-    No stopword removal — intentional per spec.
+    No stopword removal - intentional per spec.
     """
     if not isinstance(prompt, str) or not isinstance(response, str):
         return 0.0
@@ -105,44 +103,34 @@ def compute_keyword_overlap_ratio(prompt: str, response: str) -> float:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Group C — Linguistic Style Features
+# Group C - Linguistic Style Features
 # ═══════════════════════════════════════════════════════════════════════════
 
-def compute_hedge_word_count(response: str) -> int:
-    """Count uncertainty / hedging words in *response*.
+def tokenize(text: str) -> List[str]:
+    """Lowercase words with surrounding punctuation removed.
 
-    Uses case-insensitive substring matching against individual
-    response words.
+    Numbers such as 3.14 and 300,000 stay whole. Curly apostrophes become
+    straight ones, so "can\u2019t" matches "can't".
     """
-    if not isinstance(response, str) or response.strip() == "":
-        return 0
+    if not isinstance(text, str):
+        return []
+    return re.findall(r"[^\W_]+(?:[.,]\d+)*(?:'[a-z]+)?", text.lower().replace("\u2019", "'"))
 
-    response_words = response.lower().split()
-    count = 0
-    for word in response_words:
-        for hedge in HEDGE_WORDS:
-            if hedge in word:
-                count += 1
-                break  # count each response word at most once
-    return count
+
+def compute_hedge_word_count(response: str) -> int:
+    """Count whole words in *response* that signal uncertainty."""
+    return sum(word in HEDGE_WORDS for word in tokenize(response))
 
 
 def compute_negation_count(response: str) -> int:
-    """Count negation words in *response*.
+    """Count whole negation words in *response*, including any "n't" form.
 
-    Uses case-insensitive matching.
+    The first version matched substrings, so "economic", "enough" and "north"
+    all counted as "no".
     """
-    if not isinstance(response, str) or response.strip() == "":
-        return 0
-
-    response_words = response.lower().split()
-    count = 0
-    for word in response_words:
-        for neg in NEGATION_WORDS:
-            if neg in word:
-                count += 1
-                break  # count each response word at most once
-    return count
+    return sum(
+        word in NEGATION_WORDS or word.endswith("n't") for word in tokenize(response)
+    )
 
 
 def compute_contains_numeric(response: str) -> int:
@@ -153,7 +141,7 @@ def compute_contains_numeric(response: str) -> int:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Group D — Readability
+# Group D - Readability
 # ═══════════════════════════════════════════════════════════════════════════
 
 def _count_syllables(word: str) -> int:
@@ -170,44 +158,29 @@ def _count_syllables(word: str) -> int:
 
 
 def compute_flesch_reading_ease(response: str) -> float:
-    """Compute the Flesch Reading Ease score for *response*.
+    """Compute the Flesch Reading Ease score for *response*, clipped to [0, 100].
 
     Formula: 206.835 - 1.015 * (words/sentences) - 84.6 * (syllables/words)
 
-    Uses TextBlob for sentence / word tokenization and a vowel-group
-    heuristic for syllable counting.
-
-    Edge cases:
-        - If sentences == 0 or words == 0 → return 50.0 (neutral default)
-        - Final score is clipped to [0.0, 100.0]
+    Words, sentences and syllables are counted with plain regular expressions.
+    The first version used TextBlob. Rebuilding it with a current TextBlob
+    release changed 706 of 1,200 saved values, so this one has no dependency.
     """
-    if not isinstance(response, str) or response.strip() == "":
-        return 50.0
-
-    blob = TextBlob(response)
-    sentences = blob.sentences
-    words = blob.words
-
-    num_sentences = len(sentences)
-    num_words = len(words)
-
-    if num_sentences == 0 or num_words == 0:
-        return 50.0
-
-    total_syllables = sum(_count_syllables(w) for w in words)
-
+    words = tokenize(response)
+    if not words:
+        return 50.0  # neutral default
+    sentences = [s for s in re.split(r"[.!?]+(?:\s+|$)", response) if s.strip()]
+    syllables = sum(_count_syllables(w) for w in words)
     score = (
         206.835
-        - 1.015 * (num_words / num_sentences)
-        - 84.6 * (total_syllables / num_words)
+        - 1.015 * (len(words) / max(len(sentences), 1))
+        - 84.6 * (syllables / len(words))
     )
-
-    # Clip to valid range
     return float(max(0.0, min(100.0, score)))
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Group E — Domain One-Hot Encoding
+# Group E - Domain One-Hot Encoding
 # ═══════════════════════════════════════════════════════════════════════════
 
 def encode_domain(df: pd.DataFrame) -> pd.DataFrame:
@@ -227,7 +200,7 @@ def encode_domain(df: pd.DataFrame) -> pd.DataFrame:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Group F — Complexity One-Hot Encoding
+# Group F - Complexity One-Hot Encoding
 # ═══════════════════════════════════════════════════════════════════════════
 
 def encode_complexity(df: pd.DataFrame) -> pd.DataFrame:
@@ -269,13 +242,13 @@ def extract_all_features(df: pd.DataFrame) -> pd.DataFrame:
     print("▸ Starting feature extraction on {0} rows …".format(len(df)))
 
     # --- Group A: Text Length ------------------------------------------------
-    print("  ◦ Group A  — text length features")
+    print("  ◦ Group A  - text length features")
     response_length_recomputed = df["response"].apply(compute_response_length)
 
     # Validate existing response_length matches recomputation
     mismatch = (response_length_recomputed != df["response_length"]).sum()
     if mismatch > 0:
-        print(f"    ⚠ {mismatch} response_length mismatches detected — using recomputed values")
+        print(f"    ⚠ {mismatch} response_length mismatches detected - using recomputed values")
 
     prompt_length = df["prompt"].apply(compute_prompt_length)
     length_ratio = pd.Series(
@@ -285,20 +258,20 @@ def extract_all_features(df: pd.DataFrame) -> pd.DataFrame:
     word_count = df["response"].apply(compute_word_count)
 
     # --- Group B: Semantic Relevance -----------------------------------------
-    print("  ◦ Group B  — keyword overlap ratio")
+    print("  ◦ Group B  - keyword overlap ratio")
     keyword_overlap_ratio = pd.Series(
         [compute_keyword_overlap_ratio(p, r) for p, r in zip(df["prompt"], df["response"])],
         index=df.index,
     )
 
     # --- Group C: Linguistic Style -------------------------------------------
-    print("  ◦ Group C  — hedge words, negations, numeric flag")
+    print("  ◦ Group C  - hedge words, negations, numeric flag")
     hedge_word_count = df["response"].apply(compute_hedge_word_count)
     negation_count = df["response"].apply(compute_negation_count)
     contains_numeric = df["response"].apply(compute_contains_numeric)
 
     # --- Group D: Readability ------------------------------------------------
-    print("  ◦ Group D  — Flesch Reading Ease (this may take a moment)")
+    print("  ◦ Group D  - Flesch Reading Ease (this may take a moment)")
     flesch_reading_ease = df["response"].apply(compute_flesch_reading_ease)
 
     # --- Assemble core feature columns first ---------------------------------
@@ -319,18 +292,18 @@ def extract_all_features(df: pd.DataFrame) -> pd.DataFrame:
     })
 
     # --- Group E: Domain encoding (needs original domain column temporarily) --
-    print("  ◦ Group E  — domain one-hot encoding")
+    print("  ◦ Group E  - domain one-hot encoding")
     out["domain"] = df["domain"].values
     out = encode_domain(out)
-    out.drop(columns=["domain"], inplace=True)
+    out = out.drop(columns=["domain"])
 
     # --- Group F: Complexity encoding ----------------------------------------
-    print("  ◦ Group F  — complexity one-hot encoding")
+    print("  ◦ Group F  - complexity one-hot encoding")
     out["complexity"] = df["complexity"].values
     out = encode_complexity(out)
-    out.drop(columns=["complexity"], inplace=True)
+    out = out.drop(columns=["complexity"])
 
-    print("✔ Feature extraction complete — shape: {0}".format(out.shape))
+    print("✔ Feature extraction complete - shape: {0}".format(out.shape))
     return out
 
 
@@ -367,11 +340,11 @@ def validate_features(df_out: pd.DataFrame, df_raw: pd.DataFrame) -> None:
 
     domain_cols = ["domain_science", "domain_math", "domain_history", "domain_general_knowledge"]
     assert df_out[domain_cols].sum(axis=1).eq(1).all(), \
-        "domain one-hot encoding error — rows do not sum to 1"
+        "domain one-hot encoding error - rows do not sum to 1"
 
     complexity_cols = ["complexity_low", "complexity_medium", "complexity_high"]
     assert df_out[complexity_cols].sum(axis=1).eq(1).all(), \
-        "complexity one-hot encoding error — rows do not sum to 1"
+        "complexity one-hot encoding error - rows do not sum to 1"
 
     # Verify column count
     assert df_out.shape[1] == 20, \

@@ -1,5 +1,5 @@
 """
-Phase 7 — Clustering Module
+Phase 7 - Clustering Module
 =============================
 
 Applies K-Means clustering to the PCA-reduced embeddings (50 dims) to
@@ -12,11 +12,11 @@ Functions:
     cluster_label_alignment(labels, clusters, quality_labels) → crosstab DataFrame
 
 Input:
-    outputs/embeddings_pca50.npy         — shape (1200, 50), float32
+    outputs/embeddings_pca50.npy         - shape (1200, 50), float32
     data/processed/embeddings_metadata.csv
 
 Output:
-    data/processed/cluster_assignments.csv  — record_id, prompt_id,
+    data/processed/cluster_assignments.csv  - record_id, prompt_id,
                                               quality_label, quality_score,
                                               cluster_id
     outputs/plots/elbow_plot.png
@@ -73,7 +73,7 @@ def elbow_analysis(
     Returns:
         Dict with keys: 'k', 'inertia', 'silhouette'
     """
-    print(f"▸ Elbow analysis — k from {min(k_range)} to {max(k_range)} …")
+    print(f"▸ Elbow analysis - k from {min(k_range)} to {max(k_range)} …")
     print(f"  {'k':>3}  |  {'inertia':>14}  |  {'silhouette':>10}")
     print("  " + "-" * 40)
 
@@ -89,7 +89,7 @@ def elbow_analysis(
         results["silhouette"].append(sil)
 
     best_k = results["k"][int(np.argmax(results["silhouette"]))]
-    print(f"\n✔ Elbow analysis complete — best silhouette at k={best_k}")
+    print(f"\n✔ Elbow analysis complete - best silhouette at k={best_k}")
     return results
 
 
@@ -115,7 +115,7 @@ def plot_elbow(results: Dict[str, List], save_path: str) -> None:
                     label=f"Best k={best_k}")
     axes[0].set_xlabel("Number of Clusters (k)", fontsize=12)
     axes[0].set_ylabel("Inertia (within-cluster SSE)", fontsize=12)
-    axes[0].set_title("Elbow Method — Inertia vs k", fontsize=13, fontweight="bold")
+    axes[0].set_title("Elbow Method - Inertia vs k", fontsize=13, fontweight="bold")
     axes[0].set_xticks(k_vals)
     axes[0].legend()
     axes[0].grid(True, linestyle="--", alpha=0.4)
@@ -154,7 +154,7 @@ def cluster_label_alignment(
         quality_labels: Array of string quality labels (n_samples,).
 
     Returns:
-        DataFrame — rows = cluster_id, columns = quality_label, values = count.
+        DataFrame - rows = cluster_id, columns = quality_label, values = count.
     """
     df = pd.DataFrame({"cluster_id": cluster_ids, "quality_label": quality_labels})
     crosstab = pd.crosstab(df["cluster_id"], df["quality_label"])
