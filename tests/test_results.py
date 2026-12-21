@@ -49,7 +49,7 @@ def test_readme_numbers_match_results():
     for row in pd.read_csv(RESULTS / "comparison.csv").itertuples():
         shown = scores.get((row.features, names.get(row.model)))
         if shown:
-            assert float(shown) == pytest.approx(row.prompt_split_corrected_f1, abs=5e-3)
+            assert float(shown) == pytest.approx(row.prompt_split_corrected_f1, abs=5e-4)
             checked += 1
     assert checked == 9
     for row in pd.read_csv(RESULTS / "thresholds.csv").itertuples():

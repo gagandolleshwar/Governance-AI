@@ -34,7 +34,6 @@ def load():
     assert len(raw) == len(original) == len(embeddings) == 1200
     assert (raw.record_id == original.record_id).all()
     features = extract_all_features(raw)
-    features.to_csv(ROOT / "data/processed/features_dataset.csv", index=False)
     y = raw.quality_label.map(det.LABELS.index).to_numpy()
     return raw, original, features, embeddings, y, raw.prompt_id.to_numpy()
 
@@ -147,6 +146,7 @@ def main():
     warnings.filterwarnings("ignore", category=FutureWarning)
     OUT.mkdir(exist_ok=True)
     raw, original, features, embeddings, y, groups = load()
+    features.to_csv(ROOT / "data/processed/features_dataset.csv", index=False)
     save = lambda df, name: df.round(4).to_csv(OUT / name, index=False)
 
     print("1. First version, one row split")

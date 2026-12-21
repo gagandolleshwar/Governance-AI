@@ -1,30 +1,30 @@
 {
   "model": "Logistic Regression, 16 features, prompt-grouped folds",
   "answers": 1200,
-  "f1": 0.7064,
+  "f1": 0.7067,
   "f1_interval": [
-    0.6831,
-    0.7291
+    0.6837,
+    0.7287
   ],
-  "combined_minus_16_f1": -0.0536,
+  "combined_minus_16_f1": -0.0604,
   "combined_minus_16_interval": [
-    -0.083,
-    -0.0255
+    -0.0906,
+    -0.0331
   ],
-  "combined_tuned_minus_16_f1": -0.0094,
+  "combined_tuned_minus_16_f1": -0.0125,
   "combined_tuned_minus_16_interval": [
-    -0.0369,
-    0.0174
+    -0.0399,
+    0.0142
   ],
-  "auc": 0.8649,
-  "average_precision": 0.8352,
+  "auc": 0.8651,
+  "average_precision": 0.8353,
   "brier": 0.1449,
-  "ece": 0.0246,
+  "ece": 0.0283,
   "tpr_at_5pct_fpr": 0.3733,
-  "tpr_at_1pct_fpr": 0.1083,
+  "tpr_at_1pct_fpr": 0.1117,
   "auc_interval": [
-    0.8494,
-    0.8811
+    0.8498,
+    0.8812
   ],
   "length_only": {
     "auc": 0.777,
@@ -40,7 +40,7 @@
     "answers_over_300_characters": 237,
     "of_those_correct": 237,
     "negations_first_version": 612,
-    "negations_whole_words": 222
+    "negations_whole_words": 230
   },
   "confusion": [
     [
@@ -50,22 +50,22 @@
       7
     ],
     [
-      17,
-      191,
-      46,
-      46
+      16,
+      190,
+      49,
+      45
     ],
     [
       1,
-      32,
+      30,
       239,
-      28
+      30
     ],
     [
       2,
-      61,
+      60,
       88,
-      149
+      150
     ]
   ],
   "confusion_labels": [

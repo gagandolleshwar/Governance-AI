@@ -5,7 +5,7 @@ This repo shows how well it works, where it fails, and how my first evaluation m
 
 **Short version**
 
-- Sixteen simple text features reach a weighted F1 of **0.709** on four quality labels. My target was 0.75, so I missed it.
+- Sixteen simple text features reach a weighted F1 of **0.708** on four quality labels. My target was 0.75, so I missed it.
 - Three length features alone reach **0.652**. Most of the signal is answer length, not truth.
 - MiniLM embeddings add no clear gain. They group answers by topic, not by quality.
 - To keep false alarms under 5%, the detector can catch only about **35%** of bad answers.
@@ -42,26 +42,27 @@ My first version used one random 80/20 split of the rows. It had three problems.
 
 - **Prompts were split up.** In that split, 98.3% of test answers had another answer to the same prompt in training. Those siblings always have a different label, so they confuse the model. Keeping prompts together raised most scores.
 - **PCA was fitted on all rows,** including the test rows. Now it is fitted on training rows only.
-- **Word matching was wrong.** "Economic", "enough" and "north" all counted as "no". The negation count was 612. With whole words it is 222.
+- **Word matching was wrong.** "Economic", "enough" and "north" all counted as "no". The negation count was 612. With whole words it is 230.
 
 | Features | Model | First version, one split | Row split, 5 folds | Prompts kept together |
 |---|---|---:|---:|---:|
 | Length only (3) | Logistic regression | | 0.6505 | 0.6522 |
-| **16 features** | **Logistic regression** | 0.6158 | 0.6983 | **0.7088** |
-| 16 features | Random forest | 0.6060 | 0.6661 | 0.7022 |
-| 16 features | SVM | 0.6217 | 0.6669 | 0.6956 |
-| 16 features minus length (13) | Logistic regression | | 0.4594 | 0.4516 |
+| **16 features** | **Logistic regression** | 0.6158 | 0.6983 | **0.7079** |
+| 16 features | Random forest | 0.6060 | 0.6661 | 0.7087 |
+| 16 features | SVM | 0.6217 | 0.6669 | 0.6952 |
+| 16 features minus length (13) | Logistic regression | | 0.4594 | 0.4506 |
 | Embeddings (384) | Logistic regression | 0.5252 | 0.5210 | 0.5477 |
 | PCA-138 | Logistic regression | 0.3328 | 0.3411 | 0.4629 |
-| Combined (400) | Logistic regression | 0.6446 | 0.6242 | 0.6499 |
-| Combined (400), tuned | Logistic regression | | | 0.6999 |
+| Combined (400) | Logistic regression | 0.6446 | 0.6242 | 0.6476 |
+| Combined (400), tuned | Logistic regression | | | 0.6994 |
 
 All numbers are weighted F1. The last column also uses the fixed word matching. The fold columns are averages over 5 folds and 3 random seeds.
+Logistic regression and random forest are tied at the top. I use logistic regression from here on because it is simpler.
 In the first version, the SVM had an AUC of 0.8403 and the combined model had 0.8422.
 
 My first version said the combined model was best. That does not hold up.
-On the same held-out answers, the tuned combined model scores 0.009 lower than the 16 features.
-The 95% interval for that gap runs from 0.037 lower to 0.017 higher, so I can't tell them apart.
+On the same held-out answers, the tuned combined model scores 0.0125 lower than the 16 features.
+The 95% interval for that gap runs from 0.0399 lower to 0.0142 higher, so I can't tell them apart.
 
 ![Bar chart of weighted F1 for each feature set](results/figures/comparison.png)
 
@@ -89,11 +90,11 @@ The model does not know facts. It can't see that 1943 is wrong. More are in [con
 
 | Threshold | Flags that are right | Bad answers caught | Correct answers flagged | Partial answers flagged |
 |---:|---:|---:|---:|---:|
-| 0.3 | 68.9% | 96.5% | 10.0% | 77.0% |
-| 0.5 | 73.6% | 87.3% | 7.3% | 55.3% |
-| 0.7 | 80.7% | 58.0% | 1.7% | 26.0% |
-| 0.8 | 87.2% | 32.8% | 0.7% | 9.0% |
-| 0.9 | 95.7% | 7.3% | 0.0% | 0.7% |
+| 0.3 | 69.0% | 96.5% | 9.7% | 77.0% |
+| 0.5 | 73.6% | 87.5% | 7.3% | 55.3% |
+| 0.7 | 81.2% | 58.2% | 1.7% | 25.3% |
+| 0.8 | 88.1% | 33.2% | 0.7% | 8.3% |
+| 0.9 | 95.5% | 7.0% | 0.0% | 0.7% |
 
 Most false alarms are `partial` answers. They are true but incomplete, so whether that is a mistake depends on how the tool is used.
 
@@ -103,7 +104,7 @@ So I picked it on training prompts and measured it on new ones:
 | False alarm limit | False alarms on new prompts | Bad answers caught |
 |---:|---:|---:|
 | 5% | 4.7% | 34.5% |
-| 1% | 0.8% | 9.8% |
+| 1% | 0.8% | 9.5% |
 
 If false alarms are expensive, this detector is not good enough to work alone.
 
@@ -111,8 +112,8 @@ If false alarms are expensive, this detector is not good enough to work alone.
 
 ## Can the score be trusted?
 
-Mostly, on this data. When the detector says 0.8 to 0.9, 85% of those answers really are bad.
-The average calibration error is 0.025. The AUC for bad answers against the rest is 0.865.
+Mostly, on this data. When the detector says 0.8 to 0.9, 86% of those answers really are bad.
+The average calibration error is 0.028. The AUC for bad answers against the rest is 0.865.
 With length features only, that AUC drops to 0.777.
 
 ![Calibration curve](results/figures/calibration.png)
@@ -149,7 +150,7 @@ GitHub runs the tests and `run.py` on every pull request.
 
 - The answers and labels come from one AI model. There is no human check on the labels.
 - Length and label are tied together because of how the data was made. Real answers may not work that way.
-- I compared several models on the same folds and then reported the best one, so its score may be slightly high.
+- I compared several models on the same folds and then reported one of the best, so its score may be slightly high.
 - Prompts are short and in English, from four subjects.
 
 ## What I would do next

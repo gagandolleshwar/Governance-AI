@@ -17,6 +17,7 @@ from tests.conftest import ROOT
     ("It can't happen.", 1),
     ("It can’t happen.", 1),  # curly apostrophe
     ("NEVER!", 1),
+    ("None of these are prime, and we couldn't fix it.", 2),
     ("", 0),
 ])
 def test_negations_are_whole_words(text, expected):
@@ -31,6 +32,12 @@ def test_hedges_are_whole_words():
 def test_tokenize_drops_punctuation():
     assert tokenize("Hello, world! (2 times)") == ["hello", "world", "2", "times"]
     assert tokenize(None) == []
+
+
+def test_tokenize_keeps_numbers_and_accents_whole():
+    assert tokenize("Pi is 3.1416, not 300,000 at a café.") == [
+        "pi", "is", "3.1416", "not", "300,000", "at", "a", "café"
+    ]
 
 
 def test_reading_ease_is_bounded_and_ordered():

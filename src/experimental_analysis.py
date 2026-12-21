@@ -159,7 +159,7 @@ def run_tsne(data: np.ndarray, n_components: int = 2, perplexity: int = 30) -> n
     """
     print(f"▸ Running t-SNE ({data.shape[1]} → {n_components}D, perplexity={perplexity}) …")
     tsne = TSNE(n_components=n_components, perplexity=perplexity,
-                n_iter=1000, random_state=RANDOM_STATE, verbose=0)
+                max_iter=1000, random_state=RANDOM_STATE, verbose=0)
     result = tsne.fit_transform(data)
     print(f"✔ t-SNE done - shape: {result.shape}")
     return result

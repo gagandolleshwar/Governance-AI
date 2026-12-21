@@ -60,7 +60,12 @@ def style(fig: go.Figure, height: int = 380, **layout) -> go.Figure:
 
 
 def answer_table(part: pd.DataFrame, key: str) -> None:
-    """Show a table. Picking a row shows the full prompt and answer below it."""
+    """Show a table. Picking a row shows the full prompt and answer below it.
+
+    The key includes the threshold and filters, so a change clears the selection.
+    Otherwise the picked row number would point at a different answer.
+    """
+    key = f"{key}-{threshold}-{domains}-{levels}"
     event = st.dataframe(
         part[TABLE], hide_index=True, height=360, key=key,
         on_select="rerun", selection_mode="single-row",

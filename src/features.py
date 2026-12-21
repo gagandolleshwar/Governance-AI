@@ -33,9 +33,8 @@ HEDGE_WORDS: List[str] = [
 
 NEGATION_WORDS: List[str] = [
     "not", "no", "never", "neither", "nor", "nothing", "nobody",
-    "nowhere", "cannot", "can't", "don't", "doesn't", "didn't",
-    "isn't", "aren't", "wasn't", "weren't", "won't", "wouldn't",
-]
+    "nowhere", "none", "cannot",
+]  # words ending in "n't" are counted too, see compute_negation_count
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -110,11 +109,12 @@ def compute_keyword_overlap_ratio(prompt: str, response: str) -> float:
 def tokenize(text: str) -> List[str]:
     """Lowercase words with surrounding punctuation removed.
 
-    Curly apostrophes become straight ones, so "can\u2019t" matches "can't".
+    Numbers such as 3.14 and 300,000 stay whole. Curly apostrophes become
+    straight ones, so "can\u2019t" matches "can't".
     """
     if not isinstance(text, str):
         return []
-    return re.findall(r"[a-z0-9]+(?:'[a-z]+)?", text.lower().replace("\u2019", "'"))
+    return re.findall(r"[^\W_]+(?:[.,]\d+)*(?:'[a-z]+)?", text.lower().replace("\u2019", "'"))
 
 
 def compute_hedge_word_count(response: str) -> int:
@@ -123,12 +123,14 @@ def compute_hedge_word_count(response: str) -> int:
 
 
 def compute_negation_count(response: str) -> int:
-    """Count whole negation words in *response*.
+    """Count whole negation words in *response*, including any "n't" form.
 
     The first version matched substrings, so "economic", "enough" and "north"
-    all counted as "no". 390 of its 612 hits were wrong.
+    all counted as "no".
     """
-    return sum(word in NEGATION_WORDS for word in tokenize(response))
+    return sum(
+        word in NEGATION_WORDS or word.endswith("n't") for word in tokenize(response)
+    )
 
 
 def compute_contains_numeric(response: str) -> int:
