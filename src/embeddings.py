@@ -1,5 +1,5 @@
 """
-Phase 5 — Embedding Generation Module
+Phase 5 - Embedding Generation Module
 =======================================
 
 Converts each prompt-response pair into a dense 384-dimensional semantic
@@ -77,7 +77,7 @@ def load_model(model_name: str = MODEL_NAME) -> SentenceTransformer:
     """
     print(f"▸ Loading model: {model_name}")
     model = SentenceTransformer(model_name)
-    print(f"✔ Model loaded — embedding dimension: {EMBEDDING_DIM}")
+    print(f"✔ Model loaded - embedding dimension: {EMBEDDING_DIM}")
     return model
 
 
@@ -115,7 +115,7 @@ def generate_embeddings(
     # Ensure float32 dtype as specified
     embeddings = embeddings.astype(np.float32)
 
-    print(f"✔ Embeddings generated — shape: {embeddings.shape}, dtype: {embeddings.dtype}")
+    print(f"✔ Embeddings generated - shape: {embeddings.shape}, dtype: {embeddings.dtype}")
     return embeddings
 
 
@@ -165,10 +165,10 @@ def validate_embeddings(embeddings: np.ndarray, metadata_df: pd.DataFrame) -> No
         f"Dtype should be float32, got {embeddings.dtype}"
 
     assert not np.isnan(embeddings).any(), \
-        f"NaN values found in embeddings — count: {np.isnan(embeddings).sum()}"
+        f"NaN values found in embeddings - count: {np.isnan(embeddings).sum()}"
 
     assert not np.isinf(embeddings).any(), \
-        f"Inf values found in embeddings — count: {np.isinf(embeddings).sum()}"
+        f"Inf values found in embeddings - count: {np.isinf(embeddings).sum()}"
 
     assert len(metadata_df) == 1200, \
         f"Metadata row count mismatch: expected 1200, got {len(metadata_df)}"
@@ -235,7 +235,7 @@ def run_embedding_pipeline(
     print(f"  Shape: {df_raw.shape}")
     assert len(df_raw) == 1200, f"Expected 1200 rows in raw CSV, got {len(df_raw)}"
 
-    # 2. Load features (alignment check — must be same row order)
+    # 2. Load features (alignment check - must be same row order)
     print(f"▸ Loading features from {features_csv_path}")
     df_features = pd.read_csv(features_csv_path)
     assert len(df_features) == 1200, f"Expected 1200 rows in features CSV, got {len(df_features)}"

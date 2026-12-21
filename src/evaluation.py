@@ -1,5 +1,5 @@
 """
-Phase 9 — Evaluation Module
+Phase 9 - Evaluation Module
 ==============================
 
 Loads the three trained model pkl files and the features dataset,
@@ -188,7 +188,7 @@ def plot_roc_curves(
         ax.set_ylim([0, 1.02])
         ax.set_xlabel("False Positive Rate", fontsize=10)
         ax.set_ylabel("True Positive Rate", fontsize=10)
-        ax.set_title(f'ROC — "{cls_name}"', fontsize=12, fontweight="bold")
+        ax.set_title(f'ROC - "{cls_name}"', fontsize=12, fontweight="bold")
         ax.legend(fontsize=8, loc="lower right")
         ax.grid(True, linestyle="--", alpha=0.3)
 
@@ -239,7 +239,7 @@ def error_analysis(
 
     fig, axes = plt.subplots(1, 3, figsize=(18, 5))
 
-    # Panel 1 — Errors by domain
+    # Panel 1 - Errors by domain
     domain_err = df_wrong["domain"].value_counts()
     domain_tot = df_test["domain"].value_counts()
     domain_rate = (domain_err / domain_tot * 100).round(1)
@@ -251,7 +251,7 @@ def error_analysis(
         axes[0].text(i, v + 0.5, f"{v:.1f}%", ha="center", fontsize=9)
     axes[0].grid(True, axis="y", linestyle="--", alpha=0.4)
 
-    # Panel 2 — Errors by complexity
+    # Panel 2 - Errors by complexity
     comp_err  = df_wrong["complexity"].value_counts()
     comp_tot  = df_test["complexity"].value_counts()
     comp_rate = (comp_err / comp_tot * 100).round(1)
@@ -263,7 +263,7 @@ def error_analysis(
         axes[1].text(i, v + 0.5, f"{v:.1f}%", ha="center", fontsize=9)
     axes[1].grid(True, axis="y", linestyle="--", alpha=0.4)
 
-    # Panel 3 — Confusion pairs (what gets confused most)
+    # Panel 3 - Confusion pairs (what gets confused most)
     confusion_pairs = df_wrong.groupby(["true_label", "predicted_label"]).size().sort_values(ascending=False).head(8)
     pair_labels = [f"{t}→{p}" for t, p in confusion_pairs.index]
     axes[2].barh(pair_labels[::-1], confusion_pairs.values[::-1], color="#8e44ad", alpha=0.8)
@@ -272,7 +272,7 @@ def error_analysis(
     axes[2].grid(True, axis="x", linestyle="--", alpha=0.4)
 
     model_display = best_model_name.replace("_", " ").title()
-    plt.suptitle(f"Error Analysis — {model_display} (Best Model)", fontsize=14, fontweight="bold", y=1.02)
+    plt.suptitle(f"Error Analysis - {model_display} (Best Model)", fontsize=14, fontweight="bold", y=1.02)
     plt.tight_layout()
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
     plt.savefig(save_path, dpi=150, bbox_inches="tight")

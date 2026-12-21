@@ -1,0 +1,16 @@
+Feature Set,Model,CV F1,Test F1,AUC
+A: Baseline (16 features),Logistic Regression,0.7118,0.6158,0.8541
+A: Baseline (16 features),Random Forest,0.6735,0.6060,0.8456
+A: Baseline (16 features),SVM (RBF),0.6747,0.6217,0.8403
+B: Embeddings (384-dim),Logistic Regression,0.5088,0.5252,0.7547
+B: Embeddings (384-dim),Random Forest,0.2602,0.2613,0.4573
+B: Embeddings (384-dim),SVM (RBF),0.2021,0.2093,0.6979
+C: PCA-138 (90% var),Logistic Regression,0.3436,0.3328,0.5881
+C: PCA-138 (90% var),Random Forest,0.0832,0.0714,0.2409
+C: PCA-138 (90% var),SVM (RBF),0.1572,0.1470,0.6505
+D: Combined (400-dim),Logistic Regression,0.6110,0.6446,0.8422
+D: Combined (400-dim),Random Forest,0.4932,0.4332,0.6781
+D: Combined (400-dim),SVM (RBF),0.4017,0.3892,0.8163
+E: Combined (154-dim),Logistic Regression,0.6124,0.5846,0.8277
+E: Combined (154-dim),Random Forest,0.5394,0.5101,0.7417
+E: Combined (154-dim),SVM (RBF),0.4485,0.4295,0.8118

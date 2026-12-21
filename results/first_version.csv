@@ -1,0 +1,6 @@
+features,model,f1,auc
+16 features,SVM (RBF),0.6217,0.8403
+16 features,Logistic Regression,0.6158,0.8541
+Embeddings (384),Logistic Regression,0.5252,0.7545
+PCA-138,Logistic Regression,0.3328,0.5881
+Combined (400),Logistic Regression,0.6446,0.8418
