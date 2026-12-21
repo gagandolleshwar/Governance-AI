@@ -51,9 +51,9 @@ My first version used one random 80/20 split of the rows. It had three problems.
 | 16 features | Random forest | 0.6060 | 0.6661 | 0.7087 |
 | 16 features | SVM | 0.6217 | 0.6669 | 0.6952 |
 | 16 features minus length (13) | Logistic regression | | 0.4594 | 0.4506 |
-| Embeddings (384) | Logistic regression | 0.5252 | 0.5210 | 0.5477 |
+| Embeddings (384) | Logistic regression | 0.5252 | 0.5208 | 0.5469 |
 | PCA-138 | Logistic regression | 0.3328 | 0.3411 | 0.4629 |
-| Combined (400) | Logistic regression | 0.6446 | 0.6242 | 0.6476 |
+| Combined (400) | Logistic regression | 0.6446 | 0.6238 | 0.6483 |
 | Combined (400), tuned | Logistic regression | | | 0.6994 |
 
 All numbers are weighted F1. The last column also uses the fixed word matching. The fold columns are averages over 5 folds and 3 random seeds.

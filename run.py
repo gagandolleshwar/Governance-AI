@@ -70,8 +70,8 @@ def reproduce_first_version(original, embeddings, y):
 
 def compare_feature_sets(original, features, embeddings, y, groups):
     """Weighted F1 for each feature set under row folds and prompt folds."""
-    old = original[FEATURE_COLS].to_numpy(np.float32)
-    new = features[FEATURE_COLS].to_numpy(np.float32)
+    old = original[FEATURE_COLS].to_numpy(float)
+    new = features[FEATURE_COLS].to_numpy(float)
     length = [FEATURE_COLS.index(c) for c in det.LENGTH_COLS]
     rest = [i for i in range(len(FEATURE_COLS)) if i not in length]
     pca_only = lambda: det.logistic(slice(0, 384))
@@ -154,12 +154,16 @@ def main():
     save(first, "first_version.csv")
     print(first.round(4).to_string(index=False))
 
+    # float32 is kept above to match the first version. Below, float64 makes the
+    # solver reach the same answer on every CPU.
+    embeddings = embeddings.astype(float)
+
     print("2. Row folds, prompt folds, prompt folds with corrected features")
     comparison = compare_feature_sets(original, features, embeddings, y, groups)
     save(comparison, "comparison.csv")
 
     print("3. Detection view")
-    X = features[FEATURE_COLS].to_numpy(np.float32)
+    X = features[FEATURE_COLS].to_numpy(float)
     proba, fold = det.heldout_proba(det.logistic, X, y, groups)
     score, labels = det.flag_score(proba), raw.quality_label.to_numpy()
     bad, predicted = det.is_bad(labels), proba.argmax(1)

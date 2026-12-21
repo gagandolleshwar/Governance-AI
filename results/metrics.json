@@ -6,10 +6,10 @@
     0.6837,
     0.7287
   ],
-  "combined_minus_16_f1": -0.0604,
+  "combined_minus_16_f1": -0.0596,
   "combined_minus_16_interval": [
-    -0.0906,
-    -0.0331
+    -0.0899,
+    -0.0323
   ],
   "combined_tuned_minus_16_f1": -0.0125,
   "combined_tuned_minus_16_interval": [
@@ -18,12 +18,12 @@
   ],
   "auc": 0.8651,
   "average_precision": 0.8353,
-  "brier": 0.1449,
+  "brier": 0.1448,
   "ece": 0.0283,
   "tpr_at_5pct_fpr": 0.3733,
   "tpr_at_1pct_fpr": 0.1117,
   "auc_interval": [
-    0.8498,
+    0.8497,
     0.8812
   ],
   "length_only": {

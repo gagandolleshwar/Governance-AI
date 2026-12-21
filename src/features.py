@@ -295,13 +295,13 @@ def extract_all_features(df: pd.DataFrame) -> pd.DataFrame:
     print("  ◦ Group E  - domain one-hot encoding")
     out["domain"] = df["domain"].values
     out = encode_domain(out)
-    out.drop(columns=["domain"], inplace=True)
+    out = out.drop(columns=["domain"])
 
     # --- Group F: Complexity encoding ----------------------------------------
     print("  ◦ Group F  - complexity one-hot encoding")
     out["complexity"] = df["complexity"].values
     out = encode_complexity(out)
-    out.drop(columns=["complexity"], inplace=True)
+    out = out.drop(columns=["complexity"])
 
     print("✔ Feature extraction complete - shape: {0}".format(out.shape))
     return out
