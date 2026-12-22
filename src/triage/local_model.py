@@ -47,3 +47,19 @@ def yes_share(words: List[Dict]) -> Optional[float]:
             total[text] += math.exp(word["logprob"])
     both = total["yes"] + total["no"]
     return total["yes"] / both if both > 0 else None
+
+
+def yes_margin(words: List[Dict]) -> float:
+    """How far the model leans to "yes" over "no", as a log ratio. 0 means it leans neither way.
+
+    The chance itself is often 0.0000 or 1.0000. The log ratio still tells those answers apart.
+    """
+    best = {"yes": -math.inf, "no": -math.inf}
+    for word in words:
+        text = word["token"].strip().strip(".,\"'*").lower()
+        if text in best:
+            best[text] = max(best[text], word["logprob"])
+    if best["yes"] == best["no"] == -math.inf:
+        return 0.0
+    least = min(word["logprob"] for word in words)  # a missing word is at most this likely
+    return max(best["yes"], least) - max(best["no"], least)

@@ -5,7 +5,7 @@ import pytest
 
 from scripts import collect_signals
 from src.triage import data, metrics
-from src.triage.local_model import yes_share
+from src.triage.local_model import yes_margin, yes_share
 
 
 def test_reading_the_top_finds_what_is_there():
@@ -72,3 +72,11 @@ def test_models_never_get_the_label():
     fields = lambda text: {name for _, name, _, _ in string.Formatter().parse(text) if name}
     assert fields(collect_signals.JUDGE) == {"prompt", "response"}
     assert fields(collect_signals.COMPARE) == {"prompt", "response", "others"}
+
+
+def test_yes_margin_keeps_the_order_when_the_chance_is_rounded_away():
+    sure = [{"token": "Yes", "logprob": -0.0}, {"token": "No", "logprob": -20.0}]
+    less_sure = [{"token": "Yes", "logprob": -0.0}, {"token": "No", "logprob": -12.0}]
+    assert yes_margin(sure) > yes_margin(less_sure) > 0
+    assert yes_margin([{"token": "No", "logprob": -0.0}, {"token": "Maybe", "logprob": -9.0}]) == -9.0
+    assert yes_margin([{"token": "Maybe", "logprob": 0.0}]) == 0.0
