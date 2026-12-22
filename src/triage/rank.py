@@ -65,6 +65,12 @@ def out_of_fold(X: np.ndarray, bad: np.ndarray, seed: int = 0) -> np.ndarray:
     return cross_val_predict(model(), X, bad, cv=folds, method="predict_proba")[:, 1]
 
 
+def disputed(df: pd.DataFrame) -> pd.Series:
+    """Answers where all three checks disagree with the human label. The label is never changed."""
+    checks = df[["repeat", "judge", "big_judge"]]
+    return (checks > 0).all(axis=1) & (df.bad == 0) | (checks < 0).all(axis=1) & (df.bad == 1)
+
+
 def combine(train: pd.DataFrame, test: pd.DataFrame, sets: Dict[str, List[str]]) -> Dict[str, np.ndarray]:
     """Fit on *train*, score *test*. Each set of columns is joined with the word model's score.
 

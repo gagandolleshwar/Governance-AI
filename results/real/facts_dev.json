@@ -2,6 +2,9 @@
   "answers": 2213,
   "bad": 396,
   "stock_phrase_share": 0.1469,
+  "human_said_bad_but_all_checks_said_fine": 152,
+  "human_said_fine_but_all_checks_said_bad": 59,
   "judge_seconds": 3.2,
+  "big_judge_seconds": 12.75,
   "repeat_seconds": 17.57
 }

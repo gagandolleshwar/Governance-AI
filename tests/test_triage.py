@@ -1,6 +1,7 @@
 import string
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from scripts import collect_signals
@@ -96,3 +97,9 @@ def test_replies_with_odd_line_breaks_are_read_whole(tmp_path):
     path = tmp_path / "repeat_dev.jsonl"
     path.write_text('{"row": 1, "samples": ["a\u2028b"]}\n{"row": 2, "samples": ["c"]}\n', encoding="utf-8")
     assert collect_signals.read(path) == {1: {"row": 1, "samples": ["a\u2028b"]}, 2: {"row": 2, "samples": ["c"]}}
+
+
+def test_disputed_needs_every_check_to_disagree_with_the_label():
+    df = pd.DataFrame({"repeat": [1, 1, -1, -1, 1], "judge": [2, 2, -2, -2, 2],
+                       "big_judge": [3, 3, -3, -3, -3], "bad": [0, 1, 1, 0, 0]})
+    assert rank.disputed(df).tolist() == [True, False, True, False, False]
