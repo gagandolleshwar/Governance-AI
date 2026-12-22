@@ -82,10 +82,11 @@ jobs:
       - name: Ask
         env:
           SPLIT: ${{ needs.plan.outputs.split }}
+          SHARD: ${{ matrix.shard }}
         run: |
           while read -r signal model; do
             python scripts/collect_signals.py "$signal" --model "$model" \
-              --split "$SPLIT" --shard ${{ matrix.shard }} --shards "$SHARDS"
+              --split "$SPLIT" --shard "$SHARD" --shards "$SHARDS"
           done < /tmp/plan
       - uses: actions/upload-artifact@v7
         if: always()

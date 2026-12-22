@@ -4,9 +4,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import run_real
 from scripts import collect_signals
 from src.triage import data, metrics, rank
-from src.triage.local_model import yes_margin, yes_share
+from src.triage.local_model import yes_margin
 
 
 def test_reading_the_top_finds_what_is_there():
@@ -40,10 +41,12 @@ def test_unusable_input_is_refused(bad, score):
         metrics.recall_at(bad, score)
 
 
-def test_the_gap_between_a_score_and_itself_is_zero():
+def test_the_baseline_is_level_with_itself():
     rng = np.random.default_rng(1)
     bad, score = rng.random(300) < 0.2, rng.random(300)
-    assert metrics.gap(bad, score, score, n=50) == {"gap": 0.0, "low": 0.0, "high": 0.0}
+    result = run_real.table(bad, {run_real.BASELINE: [score], "Better": [score + bad]})
+    assert result.loc[run_real.BASELINE, ["more_than_baseline", "more_low", "more_high"]].tolist() == [0, 0, 0]
+    assert result.loc["Better", "more_low"] > 0
 
 
 def test_real_answers_are_complete_and_split_by_question():
@@ -61,13 +64,6 @@ def test_text_features_line_up_with_the_answers():
     assert (X.response_length == df.response.str.len()).all()
 
 
-def test_yes_share_reads_only_yes_and_no():
-    words = [{"token": "Yes", "logprob": np.log(0.6)}, {"token": " no", "logprob": np.log(0.2)},
-             {"token": "Maybe", "logprob": np.log(0.2)}]
-    assert yes_share(words) == pytest.approx(0.75)
-    assert yes_share([{"token": "Maybe", "logprob": 0.0}]) is None
-
-
 def test_models_never_get_the_label():
     """The prompts take the question, the answer and the repeats, and nothing else."""
     fields = lambda text: {name for _, name, _, _ in string.Formatter().parse(text) if name}
@@ -83,14 +79,15 @@ def test_yes_margin_keeps_the_order_when_the_chance_is_rounded_away():
     assert yes_margin([{"token": "Maybe", "logprob": 0.0}]) == 0.0
 
 
-def test_out_of_fold_scores_do_not_leak_the_label():
-    """Random features must score like a coin flip. Scoring on the training rows would not."""
+def test_nothing_leaks_when_the_labels_mean_nothing():
+    """With shuffled labels, every learned ranking must score like a coin flip."""
+    df = data.load().head(900)
+    df = df.join(data.text_features(df))
     rng = np.random.default_rng(0)
-    X, bad = rng.normal(size=(300, 60)), rng.random(300) < 0.3
-    seen = rank.model().fit(X, bad).predict_proba(X)[:, 1]
-    unseen = rank.out_of_fold(X, bad)
-    assert metrics.summary(bad, seen)["auc"] > 0.75
-    assert metrics.summary(bad, unseen)["auc"] < 0.6
+    df[rank.CHECKS] = rng.normal(size=(len(df), len(rank.CHECKS)))
+    df["bad"] = rng.permutation(df.bad.to_numpy())
+    for name, score in rank.held_out_scores(df, seed=0).items():
+        assert 0.4 < metrics.summary(df.bad, score)["auc"] < 0.6, name
 
 
 def test_replies_with_odd_line_breaks_are_read_whole(tmp_path):

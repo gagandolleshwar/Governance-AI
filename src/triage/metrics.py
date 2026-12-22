@@ -1,6 +1,6 @@
 """Metrics for one question: if a person can only read some answers, how many bad ones do they find?"""
 
-from typing import Callable, Dict, Tuple
+from typing import Callable, Dict, Sequence, Tuple
 
 import numpy as np
 from sklearn.metrics import roc_auc_score
@@ -55,8 +55,12 @@ def summary(bad, score) -> Dict[str, float]:
     }
 
 
-def bootstrap(bad, statistic: Callable[[np.ndarray], float], n: int = 2000, seed: int = 0) -> Tuple[float, float]:
-    """95% interval for a statistic of row numbers. There is one answer per question, so rows are resampled."""
+def resample(bad, statistic: Callable[[np.ndarray], Sequence[float]], n: int = 2000, seed: int = 0) -> np.ndarray:
+    """*statistic* on *n* random redraws of the answers, one row per redraw.
+
+    There is one answer per question, so single answers are redrawn. The scores stay
+    as they are, so this does not show how much they would move after new training.
+    """
     bad = np.asarray(bad).astype(bool)
     rng = np.random.default_rng(seed)
     values = []
@@ -64,13 +68,4 @@ def bootstrap(bad, statistic: Callable[[np.ndarray], float], n: int = 2000, seed
         rows = rng.integers(0, len(bad), len(bad))
         if bad[rows].any() and not bad[rows].all():
             values.append(statistic(rows))
-    low, high = np.percentile(values, [2.5, 97.5])
-    return float(low), float(high)
-
-
-def gap(bad, score, baseline, share: float = 0.2, n: int = 2000) -> Dict[str, float]:
-    """How many more bad answers *score* finds than *baseline*, on the same answers."""
-    bad, score, baseline = np.asarray(bad), np.asarray(score), np.asarray(baseline)
-    diff = lambda r: recall_at(bad[r], score[r], share) - recall_at(bad[r], baseline[r], share)
-    low, high = bootstrap(bad, diff, n)
-    return {"gap": diff(np.arange(len(bad))), "low": low, "high": high}
+    return np.array(values)

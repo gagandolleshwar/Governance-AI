@@ -3,7 +3,7 @@
 import json
 import math
 import urllib.request
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 
 class LocalModel:
@@ -36,17 +36,6 @@ class LocalModel:
         reply = self._chat(prompt, options, logprobs=True, top_logprobs=top)
         first = reply["logprobs"][0]["top_logprobs"]
         return [{"token": t["token"], "logprob": round(t["logprob"], 4)} for t in first]
-
-
-def yes_share(words: List[Dict]) -> Optional[float]:
-    """Chance of "yes" against "no" in the first word. None when the model says neither."""
-    total = {"yes": 0.0, "no": 0.0}
-    for word in words:
-        text = word["token"].strip().strip(".,\"'*").lower()
-        if text in total:
-            total[text] += math.exp(word["logprob"])
-    both = total["yes"] + total["no"]
-    return total["yes"] / both if both > 0 else None
 
 
 def yes_margin(words: List[Dict]) -> float:

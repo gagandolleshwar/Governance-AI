@@ -2,7 +2,6 @@
 
 import gzip
 import json
-from pathlib import Path
 from typing import Dict, List
 
 import numpy as np
@@ -18,6 +17,7 @@ from src.triage.data import TEXT_COLS
 from src.triage.local_model import yes_margin
 
 CHEAP_COLS = TEXT_COLS + ["stock_phrase"]
+CHECKS = ["repeat", "judge", "big_judge"]
 FOLDS = 5
 
 
@@ -32,24 +32,22 @@ def word_model():
 
 
 def replies(split: str, folder: str = "data/real") -> pd.DataFrame:
-    """Saved model replies, turned into two numbers per answer. Higher means riskier."""
+    """Saved model replies, turned into one number per check. Higher means riskier."""
     def read(name):
         with gzip.open(f"{folder}/{name}_{split}.jsonl.gz", "rt", encoding="utf-8") as f:
             return [json.loads(line) for line in f]
 
-    rows = read("replies")
-    df = pd.DataFrame({
+    rows, big = read("replies"), read("big_judge")
+    checks = pd.DataFrame({
         "judge": [yes_margin(r["judge"]) for r in rows],
         "repeat": [-yes_margin(r["compare"]) for r in rows],
         "judge_seconds": [r["judge_seconds"] for r in rows],
         "repeat_seconds": [r["repeat_seconds"] + r["compare_seconds"] for r in rows],
     }, index=[r["row"] for r in rows])
-    if Path(f"{folder}/big_judge_{split}.jsonl.gz").exists():
-        big = read("big_judge")
-        index = [r["row"] for r in big]
-        df["big_judge"] = pd.Series([yes_margin(r["first_word"]) for r in big], index=index)
-        df["big_judge_seconds"] = pd.Series([r["seconds"] for r in big], index=index)
-    return df
+    return checks.join(pd.DataFrame({
+        "big_judge": [yes_margin(r["first_word"]) for r in big],
+        "big_judge_seconds": [r["seconds"] for r in big],
+    }, index=[r["row"] for r in big]), how="outer")
 
 
 def version_one(features: pd.DataFrame) -> np.ndarray:
@@ -59,15 +57,9 @@ def version_one(features: pd.DataFrame) -> np.ndarray:
     return fitted.predict_proba(features[TEXT_COLS].to_numpy(float))[:, 1]
 
 
-def out_of_fold(X: np.ndarray, bad: np.ndarray, seed: int = 0) -> np.ndarray:
-    """Score each answer with a model that was not trained on it."""
-    folds = StratifiedKFold(FOLDS, shuffle=True, random_state=seed)
-    return cross_val_predict(model(), X, bad, cv=folds, method="predict_proba")[:, 1]
-
-
 def disputed(df: pd.DataFrame) -> pd.Series:
     """Answers where all three checks disagree with the human label. The label is never changed."""
-    checks = df[["repeat", "judge", "big_judge"]]
+    checks = df[CHECKS]
     return (checks > 0).all(axis=1) & (df.bad == 0) | (checks < 0).all(axis=1) & (df.bad == 1)
 
 
@@ -92,41 +84,46 @@ def text(df: pd.DataFrame) -> np.ndarray:
     return (df.prompt + "\n" + df.response).to_numpy()
 
 
-def scores(train: pd.DataFrame, test: pd.DataFrame = None) -> Dict[str, np.ndarray]:
-    """Every ranking. With no *test*, each answer in *train* is scored by a model that never saw it."""
-    df = train if test is None else test
-    checks = [c for c in ("repeat", "judge", "big_judge") if c in df]
-    sets = {
-        "Words, text features": CHEAP_COLS,
-        "Words, text features, small judge": CHEAP_COLS + ["judge"],
-        "Words, text features, repeat check": CHEAP_COLS + ["repeat"],
-        "Words, text features, all checks": CHEAP_COLS + checks,
-    }
-    if "big_judge" in checks:
-        sets["Words, text features, big judge"] = CHEAP_COLS + ["big_judge"]
+SETS = {
+    "Words, text features": CHEAP_COLS,
+    "Words, text features, repeat check": CHEAP_COLS + ["repeat"],
+    "Words, text features, small judge": CHEAP_COLS + ["judge"],
+    "Words, text features, big judge": CHEAP_COLS + ["big_judge"],
+    "Words, text features, all checks": CHEAP_COLS + CHECKS,
+}
 
-    if test is None:
-        joined = {name: np.zeros(len(train)) for name in ["words", *sets]}
-        for fit, held in StratifiedKFold(FOLDS, shuffle=True, random_state=0).split(train, train.bad):
-            for name, score in combine(train.iloc[fit], train.iloc[held], sets).items():
-                joined[name][held] = score
-        cheap = {name: out_of_fold(train[cols].to_numpy(float), train.bad.to_numpy())
-                 for name, cols in (("text", TEXT_COLS), ("stock", CHEAP_COLS))}
-    else:
-        joined = combine(train, test, sets)
-        cheap = {name: model().fit(train[cols].to_numpy(float), train.bad).predict_proba(test[cols].to_numpy(float))[:, 1]
-                 for name, cols in (("text", TEXT_COLS), ("stock", CHEAP_COLS))}
 
-    out = {
+def fixed_scores(df: pd.DataFrame) -> Dict[str, np.ndarray]:
+    """Rankings that learn nothing from the real labels."""
+    return {
         "Random": np.zeros(len(df)),
         "Longest first": df.response_length.to_numpy(float),
         "Version 1 detector": version_one(df),
-        "Text features": cheap["text"],
-        "Text features and stock phrases": cheap["stock"],
-        "Words": joined.pop("words"),
         "Repeat check alone": df.repeat.to_numpy(float),
         "Small judge alone": df.judge.to_numpy(float),
+        "Big judge alone": df.big_judge.to_numpy(float),
     }
-    if "big_judge" in checks:
-        out["Big judge alone"] = df.big_judge.to_numpy(float)
-    return {**out, **joined}
+
+
+def learned_scores(train: pd.DataFrame, test: pd.DataFrame) -> Dict[str, np.ndarray]:
+    """Rankings that learn from *train*, scoring *test*."""
+    def fit(cols):
+        fitted = model().fit(train[cols].to_numpy(float), train.bad)
+        return fitted.predict_proba(test[cols].to_numpy(float))[:, 1]
+
+    joined = combine(train, test, SETS)
+    return {
+        "Text features": fit(TEXT_COLS),
+        "Text features and stock phrases": fit(CHEAP_COLS),
+        "Words": joined.pop("words"),
+        **joined,
+    }
+
+
+def held_out_scores(df: pd.DataFrame, seed: int) -> Dict[str, np.ndarray]:
+    """The same rankings when there is only one half: each answer is scored by a model that never saw it."""
+    out = {}
+    for fit, held in StratifiedKFold(FOLDS, shuffle=True, random_state=seed).split(df, df.bad):
+        for name, score in learned_scores(df.iloc[fit], df.iloc[held]).items():
+            out.setdefault(name, np.zeros(len(df)))[held] = score
+    return out

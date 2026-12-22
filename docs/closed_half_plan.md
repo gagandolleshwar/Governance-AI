@@ -15,3 +15,17 @@ Written before any score was made on the closed half (2,294 answers).
 **What the first half said.** The word model found 41.7%. The final setup found 41.3%. No mix of checks was clearly better than the word model, so I expect the checks to fail here too. I picked the setup with every check because it gives them their best chance.
 
 **Also reported, but not used for the decision.** The same table without stock phrases such as "as an AI language model", and without the answers where all three checks disagree with the human label. That last table favors the checks, because the checks chose which answers to drop.
+
+## Correction, added before any score was made on the closed half
+
+A code review found that the first-half numbers above came from one random cut into folds, and that the cut was unlucky for the checks. I now average over 10 cuts. The rule, the final setup and the baseline stay the same.
+
+| First half, reading 20% | Bad answers found |
+|---|---:|
+| Word model | 40.4% |
+| Final setup | 42.8% |
+| Gap, with 95% interval | +2.4 points (-0.2 to +5.0) |
+
+So the checks may help a little, and my guess above that they would fail was too sure.
+
+This test can only confirm a gain of about 3 points or more. If the true gain is 2.4 points, I estimate about a 3 in 10 chance of a pass. A fail therefore means "no clear gain", not "the checks do nothing". I will publish the gap and its interval either way.
