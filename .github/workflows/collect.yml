@@ -15,21 +15,37 @@ on:
 permissions:
   contents: read
 
-concurrency: collect-${{ github.ref }}
-
 env:
   SHARDS: 16
   ANSWERS: qwen2.5:3b  # writes the repeat answers
   JUDGE: gemma3:4b     # judges, and compares the answer with the repeats
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      split: ${{ steps.read.outputs.split }}
+      shards: ${{ steps.read.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        env:
+          SPLIT: ${{ inputs.split }}
+        run: |
+          read -r split shards < data/real/COLLECT
+          if [ -n "$SPLIT" ]; then split="$SPLIT"; shards=""; fi
+          shards="${shards:-$(seq -s ' ' 0 $((SHARDS - 1)))}"
+          echo "split=$split" | tee -a "$GITHUB_OUTPUT"
+          echo "shards=[${shards// /,}]" | tee -a "$GITHUB_OUTPUT"
+
   ask:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -41,16 +57,18 @@ jobs:
         run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Get the models
         run: |
-          curl -s --retry 180 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
+          # The installer starts Ollama only where systemd runs, and some machines have none.
+          sudo systemctl stop ollama || true
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          curl -s --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
           ollama pull "$ANSWERS"
           ollama pull "$JUDGE"
           ollama list
       - name: Ask
         env:
-          SPLIT: ${{ inputs.split }}
+          SPLIT: ${{ needs.plan.outputs.split }}
         run: |
-          split="${SPLIT:-$(head -n 1 data/real/COLLECT)}"
-          common="--split $split --shard ${{ matrix.shard }} --shards $SHARDS"
+          common="--split $SPLIT --shard ${{ matrix.shard }} --shards $SHARDS"
           python scripts/collect_signals.py judge --model "$JUDGE" $common
           python scripts/collect_signals.py repeat --model "$ANSWERS" $common
           python scripts/collect_signals.py compare --model "$JUDGE" $common
@@ -58,5 +76,7 @@ jobs:
         if: always()
         with:
           name: replies-${{ matrix.shard }}
-          path: data/real/raw/
+          path: |
+            data/real/raw/
+            /tmp/ollama.log
           if-no-files-found: error
