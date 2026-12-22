@@ -2,10 +2,11 @@
 
 run_real.py reads the saved replies, so you only need this to collect them again:
 
-    ollama pull qwen2.5:3b && ollama pull gemma3:4b
+    ollama pull qwen2.5:3b && ollama pull gemma3:4b && ollama pull gemma3:12b
     python scripts/collect_signals.py repeat --model qwen2.5:3b
     python scripts/collect_signals.py judge --model gemma3:4b
     python scripts/collect_signals.py compare --model gemma3:4b
+    python scripts/collect_signals.py big_judge --model gemma3:12b
 
 It can be stopped and started again. Finished answers are skipped.
 The models see the question and the answer. They never see the human label.
@@ -56,7 +57,7 @@ def ask_compare(model, row, samples):
     return {"first_word": model.first_word(text)}
 
 
-ASK = {"repeat": ask_repeat, "judge": ask_judge, "compare": ask_compare}
+ASK = {"repeat": ask_repeat, "judge": ask_judge, "big_judge": ask_judge, "compare": ask_compare}
 
 
 def read(path: Path) -> dict:

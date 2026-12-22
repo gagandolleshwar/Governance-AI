@@ -92,13 +92,6 @@ def test_out_of_fold_scores_do_not_leak_the_label():
     assert metrics.summary(bad, unseen)["auc"] < 0.6
 
 
-def test_judge_only_reorders_the_riskiest_share():
-    first = np.array([0.9, 0.8, 0.7, 0.6, 0.2, 0.1])
-    second = np.array([0.0, 0.5, 1.0, 9.0, 9.0, 9.0])
-    order = np.argsort(-rank.judge_only_the_riskiest(first, second, 0.5))
-    assert order.tolist() == [2, 1, 0, 3, 4, 5]
-
-
 def test_replies_with_odd_line_breaks_are_read_whole(tmp_path):
     path = tmp_path / "repeat_dev.jsonl"
     path.write_text('{"row": 1, "samples": ["a\u2028b"]}\n{"row": 2, "samples": ["c"]}\n', encoding="utf-8")

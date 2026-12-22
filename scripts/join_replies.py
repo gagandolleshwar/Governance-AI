@@ -10,31 +10,40 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scripts.collect_signals import RAW, read
+from scripts.collect_signals import ASK, RAW, read
 from src.triage import data
 
 
+def save(name: str, rows: list) -> None:
+    out = data.ANSWERS.replace("halueval_general.csv.gz", f"{name}.jsonl.gz")
+    with open(out, "wb") as f, gzip.GzipFile(filename="", fileobj=f, mode="wb", mtime=0) as z:
+        z.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows).encode("utf-8"))
+    print(f"Saved the replies for {len(rows)} answers to {out}")
+
+
 def main(split: str, folder: str = str(RAW)) -> None:
-    found = {s: {} for s in ("judge", "repeat", "compare")}
+    found = {s: {} for s in ASK}
     for signal, rows in found.items():
         for path in sorted(Path(folder).rglob(f"{signal}_{split}*.jsonl")):
             rows.update(read(path))
     df = data.load()
-    lines = []
-    for row in df.row[df.split == split]:
-        judge, repeat, compare = (found[s].get(row) for s in found)
-        if not (judge and repeat and compare):
-            raise SystemExit(f"Row {row} is missing a reply. Finish collecting first.")
-        lines.append({
-            "row": int(row),
-            "judge_model": judge["model"], "judge": judge["first_word"], "judge_seconds": judge["seconds"],
-            "repeat_model": repeat["model"], "samples": repeat["samples"], "repeat_seconds": repeat["seconds"],
-            "compare_model": compare["model"], "compare": compare["first_word"], "compare_seconds": compare["seconds"],
-        })
-    out = data.ANSWERS.replace("halueval_general.csv.gz", f"replies_{split}.jsonl.gz")
-    with open(out, "wb") as f, gzip.GzipFile(filename="", fileobj=f, mode="wb", mtime=0) as z:
-        z.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in lines).encode("utf-8"))
-    print(f"Saved the replies for {len(lines)} answers to {out}")
+    wanted = [int(row) for row in df.row[df.split == split]]
+
+    def every(signal):
+        missing = [row for row in wanted if row not in found[signal]]
+        if missing:
+            raise SystemExit(f"{signal}: {len(missing)} answers have no reply. Finish collecting first.")
+        return [found[signal][row] for row in wanted]
+
+    if found["big_judge"]:
+        save(f"big_judge_{split}", every("big_judge"))
+    if found["judge"]:
+        save(f"replies_{split}", [{
+            "row": j["row"],
+            "judge_model": j["model"], "judge": j["first_word"], "judge_seconds": j["seconds"],
+            "repeat_model": r["model"], "samples": r["samples"], "repeat_seconds": r["seconds"],
+            "compare_model": c["model"], "compare": c["first_word"], "compare_seconds": c["seconds"],
+        } for j, r, c in zip(every("judge"), every("repeat"), every("compare"))])
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ import pandas as pd
 from src.triage import data, metrics, rank
 
 OUT = Path("results/real")
-BASELINE = "Text and stock phrases"
+BASELINE = "Words"  # the strongest ranking that asks no model
 
 
 def load(split: str) -> pd.DataFrame:

@@ -19,6 +19,7 @@ env:
   SHARDS: 16
   ANSWERS: qwen2.5:3b  # writes the repeat answers
   JUDGE: gemma3:4b     # judges, and compares the answer with the repeats
+  BIG_JUDGE: gemma3:12b
 
 jobs:
   plan:
@@ -26,6 +27,7 @@ jobs:
     outputs:
       split: ${{ steps.read.outputs.split }}
       shards: ${{ steps.read.outputs.shards }}
+      signals: ${{ steps.read.outputs.signals }}
     steps:
       - uses: actions/checkout@v7
       - id: read
@@ -33,6 +35,8 @@ jobs:
           SPLIT: ${{ inputs.split }}
         run: |
           read -r split shards < data/real/COLLECT
+          signals="$(sed -n 2p data/real/COLLECT)"
+          echo "signals=$signals" | tee -a "$GITHUB_OUTPUT"
           if [ -n "$SPLIT" ]; then split="$SPLIT"; shards=""; fi
           shards="${shards:-$(seq -s ' ' 0 $((SHARDS - 1)))}"
           echo "split=$split" | tee -a "$GITHUB_OUTPUT"
@@ -56,22 +60,31 @@ jobs:
       - name: Install Ollama
         run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Get the models
+        env:
+          SIGNALS: ${{ needs.plan.outputs.signals }}
         run: |
           # The installer starts Ollama only where systemd runs, and some machines have none.
           sudo systemctl stop ollama || true
           nohup ollama serve > /tmp/ollama.log 2>&1 &
           curl -s --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
-          ollama pull "$ANSWERS"
-          ollama pull "$JUDGE"
+          for signal in $SIGNALS; do
+            case "$signal" in
+              repeat) model="$ANSWERS" ;;
+              big_judge) model="$BIG_JUDGE" ;;
+              *) model="$JUDGE" ;;
+            esac
+            ollama pull "$model"
+            echo "$signal $model" >> /tmp/plan
+          done
           ollama list
       - name: Ask
         env:
           SPLIT: ${{ needs.plan.outputs.split }}
         run: |
-          common="--split $SPLIT --shard ${{ matrix.shard }} --shards $SHARDS"
-          python scripts/collect_signals.py judge --model "$JUDGE" $common
-          python scripts/collect_signals.py repeat --model "$ANSWERS" $common
-          python scripts/collect_signals.py compare --model "$JUDGE" $common
+          while read -r signal model; do
+            python scripts/collect_signals.py "$signal" --model "$model" \
+              --split "$SPLIT" --shard ${{ matrix.shard }} --shards "$SHARDS"
+          done < /tmp/plan
       - uses: actions/upload-artifact@v7
         if: always()
         with:
