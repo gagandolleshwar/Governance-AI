@@ -20,3 +20,4 @@ venv/
 outputs/models/
 outputs/plots/
 outputs/experimental/
+data/real/raw/
