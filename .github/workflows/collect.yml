@@ -41,7 +41,7 @@ jobs:
         run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Get the models
         run: |
-          curl -s --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
+          curl -s --retry 180 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
           ollama pull "$ANSWERS"
           ollama pull "$JUDGE"
           ollama list
@@ -49,7 +49,7 @@ jobs:
         env:
           SPLIT: ${{ inputs.split }}
         run: |
-          split="${SPLIT:-$(cat data/real/COLLECT)}"
+          split="${SPLIT:-$(head -n 1 data/real/COLLECT)}"
           common="--split $split --shard ${{ matrix.shard }} --shards $SHARDS"
           python scripts/collect_signals.py judge --model "$JUDGE" $common
           python scripts/collect_signals.py repeat --model "$ANSWERS" $common

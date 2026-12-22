@@ -1,1 +1,2 @@
 dev
+The first line picks the half to collect. Changing this file on a claude/ branch starts the run.
