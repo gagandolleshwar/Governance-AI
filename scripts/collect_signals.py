@@ -63,7 +63,7 @@ def read(path: Path) -> dict:
     """Saved replies by row number."""
     if not path.exists():
         return {}
-    return {r["row"]: r for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
+    return {r["row"]: r for r in (json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line)}
 
 
 def main() -> None:

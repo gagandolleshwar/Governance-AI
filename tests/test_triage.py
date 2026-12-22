@@ -97,3 +97,9 @@ def test_judge_only_reorders_the_riskiest_share():
     second = np.array([0.0, 0.5, 1.0, 9.0, 9.0, 9.0])
     order = np.argsort(-rank.judge_only_the_riskiest(first, second, 0.5))
     assert order.tolist() == [2, 1, 0, 3, 4, 5]
+
+
+def test_replies_with_odd_line_breaks_are_read_whole(tmp_path):
+    path = tmp_path / "repeat_dev.jsonl"
+    path.write_text('{"row": 1, "samples": ["a\u2028b"]}\n{"row": 2, "samples": ["c"]}\n', encoding="utf-8")
+    assert collect_signals.read(path) == {1: {"row": 1, "samples": ["a\u2028b"]}, 2: {"row": 2, "samples": ["c"]}}
