@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from scripts import collect_signals
-from src.triage import data, metrics
+from src.triage import data, metrics, rank
 from src.triage.local_model import yes_margin, yes_share
 
 
@@ -80,3 +80,20 @@ def test_yes_margin_keeps_the_order_when_the_chance_is_rounded_away():
     assert yes_margin(sure) > yes_margin(less_sure) > 0
     assert yes_margin([{"token": "No", "logprob": -0.0}, {"token": "Maybe", "logprob": -9.0}]) == -9.0
     assert yes_margin([{"token": "Maybe", "logprob": 0.0}]) == 0.0
+
+
+def test_out_of_fold_scores_do_not_leak_the_label():
+    """Random features must score like a coin flip. Scoring on the training rows would not."""
+    rng = np.random.default_rng(0)
+    X, bad = rng.normal(size=(300, 60)), rng.random(300) < 0.3
+    seen = rank.model().fit(X, bad).predict_proba(X)[:, 1]
+    unseen = rank.out_of_fold(X, bad)
+    assert metrics.summary(bad, seen)["auc"] > 0.75
+    assert metrics.summary(bad, unseen)["auc"] < 0.6
+
+
+def test_judge_only_reorders_the_riskiest_share():
+    first = np.array([0.9, 0.8, 0.7, 0.6, 0.2, 0.1])
+    second = np.array([0.0, 0.5, 1.0, 9.0, 9.0, 9.0])
+    order = np.argsort(-rank.judge_only_the_riskiest(first, second, 0.5))
+    assert order.tolist() == [2, 1, 0, 3, 4, 5]
