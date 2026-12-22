@@ -1,4 +1,4 @@
-dev 6
+dev 1 14
 big_judge
 Line 1 picks the half to collect, and which of the 16 parts (all of them if none are named).
 Line 2 lists what to collect: judge, repeat, compare, big_judge. "compare" needs "repeat" before it.

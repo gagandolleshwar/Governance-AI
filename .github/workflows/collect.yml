@@ -65,6 +65,8 @@ jobs:
         run: |
           # The installer starts Ollama only where systemd runs, and some machines have none.
           sudo systemctl stop ollama || true
+          # Its cache of old prompts can grow to 8 GB, which ran machines with the big judge out of memory.
+          export LLAMA_ARG_CACHE_RAM=0
           nohup ollama serve > /tmp/ollama.log 2>&1 &
           curl -s --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
           for signal in $SIGNALS; do
