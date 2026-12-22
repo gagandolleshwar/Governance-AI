@@ -14,11 +14,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
+from sklearn.metrics import roc_auc_score
 
 from src.triage import data, metrics, rank
 
 OUT = Path("results/real")
 BASELINE = "Words"  # the strongest ranking that asks no model
+CHEAP = "Words, text features"  # everything that asks no model
 FINAL = "Words, text features, all checks"  # what the closed half decides on
 SEEDS = 10
 
@@ -48,6 +50,23 @@ def table(bad: np.ndarray, scores: dict) -> pd.DataFrame:
     return result.set_index("ranking")
 
 
+MEASURES = {
+    "found_reading_10pct": lambda bad, score: metrics.recall_at(bad, score, 0.1),
+    "found_reading_20pct": lambda bad, score: metrics.recall_at(bad, score, 0.2),
+    "found_reading_30pct": lambda bad, score: metrics.recall_at(bad, score, 0.3),
+    "auc": roc_auc_score,
+}
+
+
+def gain(bad: np.ndarray, scores: dict, against: str, measure: str) -> dict:
+    """The final setup against another ranking, on the same answers."""
+    value, pairs = MEASURES[measure], list(zip(scores[FINAL], scores[against]))
+    gap = lambda r: np.mean([value(bad[r], new[r]) - value(bad[r], old[r]) for new, old in pairs])
+    low, high = np.percentile(metrics.resample(bad, gap), [2.5, 97.5])
+    return {"final_setup_against": against, "measure": measure,
+            "gap": gap(np.arange(len(bad))), "low": low, "high": high}
+
+
 def score(dev: pd.DataFrame, test: pd.DataFrame = None) -> dict:
     """The dev half is cut into folds, and one cut can be lucky, so it is scored with SEEDS different cuts."""
     if test is None:
@@ -70,6 +89,10 @@ def main(splits) -> None:
         tables = Parallel(n_jobs=-1)(
             delayed(table)(df.bad.to_numpy()[keep], {k: [s[keep] for s in v] for k, v in scores.items()})
             for keep in (cut.to_numpy() for cut in cuts.values()))
+        # Against words alone, then against everything cheap. The second gap is what the checks add.
+        gains = pd.DataFrame(Parallel(n_jobs=-1)(
+            delayed(gain)(df.bad.to_numpy(), scores, against, measure)
+            for against in (BASELINE, CHEAP) for measure in MEASURES))
         facts = {
             "answers": len(df), "bad": int(df.bad.sum()), "stock_phrase_share": round(float(df.stock_phrase.mean()), 4),
             "human_said_bad_but_all_checks_said_fine": int((odd & (df.bad == 1)).sum()),
@@ -82,6 +105,7 @@ def main(splits) -> None:
         OUT.mkdir(parents=True, exist_ok=True)
         for name, result in zip(cuts, tables):
             result.round(4).to_csv(OUT / f"rankings_{split}{name}.csv")
+        gains.round(4).to_csv(OUT / f"gain_{split}.csv", index=False)
         df.loc[odd, ["bad", "prompt", "response"]].rename(columns={"bad": "human_said_bad"}).to_csv(
             OUT / f"disputed_labels_{split}.csv")
         (OUT / f"facts_{split}.json").write_text(json.dumps(facts, indent=2) + "\n")
@@ -89,6 +113,7 @@ def main(splits) -> None:
         print(f"\n{split}: {facts}\n")
         shown = ["found_reading_20pct", "found_low", "found_high", "more_than_baseline", "more_low", "more_high", "auc"]
         print(tables[0][shown].round(4).to_string())
+        print("\n" + gains.round(4).to_string(index=False))
         final = tables[0].loc[FINAL]
         passed = final.more_than_baseline > 0 and final.more_low > 0
         print(f"\n{split}: {FINAL!r} {'beats' if passed else 'does not clearly beat'} {BASELINE!r}.")

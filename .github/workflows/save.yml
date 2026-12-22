@@ -9,9 +9,6 @@ on:
         options: [dev, test]
       runs:
         description: Ids of the collect runs, with spaces between them
-  push:
-    branches: ["claude/**"]
-    paths: [data/real/SAVE]
 
 permissions:
   actions: read
@@ -35,14 +32,13 @@ jobs:
           SPLIT: ${{ inputs.split }}
           RUNS: ${{ inputs.runs }}
         run: |
-          if [ -n "$SPLIT" ]; then split="$SPLIT"; runs="$RUNS"; else read -r split runs < data/real/SAVE; fi
-          for run in $runs; do
+          for run in $RUNS; do
             gh run download "$run" --pattern "replies-*" --dir "/tmp/replies/$run"
           done
-          python scripts/join_replies.py "$split" /tmp/replies
+          python scripts/join_replies.py "$SPLIT" /tmp/replies
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/real/*.jsonl.gz
           if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
-          git commit -m "Save the model replies for the $split half" -m "From collect runs: $runs"
+          git commit -m "Save the model replies for the $SPLIT half" -m "From collect runs: $RUNS"
           git push

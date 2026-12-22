@@ -1,0 +1,9 @@
+final_setup_against,measure,gap,low,high
+Words,found_reading_10pct,0.0097,-0.0115,0.0291
+Words,found_reading_20pct,0.0242,-0.0018,0.05
+Words,found_reading_30pct,0.0354,0.0108,0.0678
+Words,auc,0.0185,0.0006,0.035
+"Words, text features",found_reading_10pct,0.0184,-0.0005,0.0365
+"Words, text features",found_reading_20pct,0.0234,0.0013,0.0439
+"Words, text features",found_reading_30pct,0.0308,0.0082,0.0571
+"Words, text features",auc,0.019,0.0058,0.0321

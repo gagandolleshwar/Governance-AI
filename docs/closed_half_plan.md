@@ -29,3 +29,15 @@ A code review found that the first-half numbers above came from one random cut i
 So the checks may help a little, and my guess above that they would fail was too sure.
 
 This test can only confirm a gain of about 3 points or more. If the true gain is 2.4 points, I estimate about a 3 in 10 chance of a pass. A fail therefore means "no clear gain", not "the checks do nothing". I will publish the gap and its interval either way.
+
+## Result
+
+The closed half was scored once, on December 21, 2026. **The final setup passed the rule.**
+
+| Closed half, reading 20% | Bad answers found |
+|---|---:|
+| Word model | 40.3% |
+| Final setup | 44.8% |
+| Gap, with 95% interval | +4.5 points (+0.75 to +7.42) |
+
+After seeing this, I asked a second question that was not in the plan: how much of the gain comes from the checks, and how much from the text features? Against the word model plus text features, the gap is +2.6 points (-0.71 to +5.54). So the setup as a whole beats the word model, but the closed half does not clearly show that the model checks are the reason.

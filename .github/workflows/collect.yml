@@ -6,11 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       split:
+        description: Which half
         type: choice
         options: [dev, test]
-  push:
-    branches: ["claude/**"]
-    paths: [data/real/COLLECT]
+      signals:
+        description: What to collect. "compare" needs "repeat" before it, and "big_judge" is best run alone.
+        default: judge repeat compare
+      shards:
+        description: Which of the 16 parts, with spaces between them. Empty means all.
 
 permissions:
   contents: read
@@ -25,22 +28,14 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
-      split: ${{ steps.read.outputs.split }}
       shards: ${{ steps.read.outputs.shards }}
-      signals: ${{ steps.read.outputs.signals }}
     steps:
-      - uses: actions/checkout@v7
       - id: read
         env:
-          SPLIT: ${{ inputs.split }}
+          PARTS: ${{ inputs.shards }}
         run: |
-          read -r split shards < data/real/COLLECT
-          signals="$(sed -n 2p data/real/COLLECT)"
-          echo "signals=$signals" | tee -a "$GITHUB_OUTPUT"
-          if [ -n "$SPLIT" ]; then split="$SPLIT"; shards=""; fi
-          shards="${shards:-$(seq -s ' ' 0 $((SHARDS - 1)))}"
-          echo "split=$split" | tee -a "$GITHUB_OUTPUT"
-          echo "shards=[${shards// /,}]" | tee -a "$GITHUB_OUTPUT"
+          parts="${PARTS:-$(seq -s ' ' 0 $((SHARDS - 1)))}"
+          echo "shards=[${parts// /,}]" | tee -a "$GITHUB_OUTPUT"
 
   ask:
     needs: plan
@@ -61,7 +56,7 @@ jobs:
         run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Get the models
         env:
-          SIGNALS: ${{ needs.plan.outputs.signals }}
+          SIGNALS: ${{ inputs.signals }}
         run: |
           # The installer starts Ollama only where systemd runs, and some machines have none.
           sudo systemctl stop ollama || true
@@ -81,7 +76,7 @@ jobs:
           ollama list
       - name: Ask
         env:
-          SPLIT: ${{ needs.plan.outputs.split }}
+          SPLIT: ${{ inputs.split }}
           SHARD: ${{ matrix.shard }}
         run: |
           while read -r signal model; do

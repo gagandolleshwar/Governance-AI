@@ -9,6 +9,7 @@ This repo shows how well it works, where it fails, and how my first evaluation m
 - Three length features alone reach **0.652**. Most of the signal is answer length, not truth.
 - MiniLM embeddings add no clear gain. They group answers by topic, not by quality.
 - To keep false alarms under 5%, the detector can catch only about **35%** of bad answers.
+- On **2,294 real ChatGPT answers** with human labels, reading the top 20% finds 30% of the bad ones with this detector, 40% with simple word counts, and **45%** with everything combined, including checks by local AI models.
 
 ![Dashboard with a threshold slider, detection rates and a calibration curve](docs/dashboard.png)
 
@@ -26,7 +27,7 @@ This is not an AI text detector. Every answer here was written by AI. The questi
 - Each prompt has four answers, one for each label: `correct`, `partial`, `incorrect` and `needs_review`.
 - The data is synthetic. Claude Sonnet 4.6 wrote each answer to fit its label. No person labeled the answers afterwards.
 
-So these results describe this dataset. They do not show how the detector would do on real answers.
+So these results describe this dataset. For real answers, see [Test on real answers](#test-on-real-answers).
 
 ## The method
 
@@ -118,6 +119,38 @@ With length features only, that AUC drops to 0.777.
 
 ![Calibration curve](results/figures/calibration.png)
 
+## Test on real answers
+
+People can't read every answer. So I asked: if a person reads only 20% of them, how many of the bad ones do they find?
+
+I used 4,507 ChatGPT answers from [HaluEval](https://arxiv.org/abs/2305.11747), where people marked each answer as fine or bad. I built everything on one half. I kept the other half closed until I had [written down the final setup and the pass rule](docs/closed_half_plan.md).
+
+I added three checks that look at whether an answer is true. They run on local models, and they never see the human label.
+
+- **Repeat check:** a model answers the same question three times. A second model says if those answers agree with the one being checked.
+- **Small judge and big judge:** a 4B and a 12B model read the answer and say if anything in it looks false or made up.
+
+| How answers are ranked | Bad answers found, closed half |
+|---|---:|
+| Random | 20.0% |
+| Version 1 detector, text features only | 29.6% |
+| Repeat check alone | 22.6% |
+| Small judge alone | 31.7% |
+| Big judge alone | 36.7% |
+| Word counts | 40.3% |
+| Word counts and text features | 42.2% |
+| **Word counts, text features and all three checks** | **44.8%** |
+
+- **It passed my rule.** The final setup beats word counts by 4.5 points, with a 95% interval of 0.75 to 7.42.
+- **The checks may not be the reason.** Against word counts plus text features, they add 2.6 points, and that interval runs from -0.71 to 5.54.
+- **The gain is not steady.** When a person reads only the top 10%, the final setup is no better than word counts.
+- **The checks are slow.** They take about 34 seconds per answer on a machine with no GPU. Word counts take almost no time.
+- **It is still far from enough.** More than half of the bad answers are missed.
+
+Why do word counts do so well? Some kinds of questions get bad answers more often, and answers with phrases like "as an AI language model" are marked bad about twice as often. That is a pattern in this data, not a check for truth.
+
+The human labels are not perfect either. For 139 of the 419 bad answers, all three checks found nothing wrong. I left every label as it was and saved [the full list](results/real/disputed_labels_test.csv). The table without those answers favors the checks, because the checks chose what to drop.
+
 ## Run it
 
 You need Python 3.12 or newer.
@@ -129,16 +162,20 @@ python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
 python run.py                        # rebuilds every number and chart, a few minutes
+python run_real.py                   # rebuilds the test on real answers, a few minutes
 streamlit run dashboard/app.py       # opens the dashboard
 pytest                               # runs the tests
 ```
 
 The embeddings are saved in the repo, so nothing needs a model download or an API key.
-GitHub runs the tests and `run.py` on every pull request.
+The replies from the local models are saved too, so you don't need to run them.
+GitHub runs the tests, `run.py` and `run_real.py` on every pull request.
 
 | Path | What it holds |
 |---|---|
 | `run.py` | The full evaluation, start to finish |
+| `run_real.py`, `src/triage/` | The test on real answers |
+| `data/real/` | The real answers and every raw reply from the models |
 | `src/detection.py` | Prompt splits, thresholds and calibration |
 | `src/features.py` | The 16 features |
 | `dashboard/app.py` | The dashboard |
@@ -148,16 +185,18 @@ GitHub runs the tests and `run.py` on every pull request.
 
 ## Limits
 
-- The answers and labels come from one AI model. There is no human check on the labels.
-- Length and label are tied together because of how the data was made. Real answers may not work that way.
+- In the synthetic data, the answers and labels come from one AI model. There is no human check on those labels.
+- Length and label are tied together there because of how the data was made. In the real answers, length says almost nothing.
+- The real answers all come from ChatGPT in 2023. HaluEval picked questions where ChatGPT's answers varied the most, so 18% bad is not a normal rate.
+- The local models may have seen HaluEval in training. I can't check that.
 - I compared several models on the same folds and then reported one of the best, so its score may be slightly high.
-- Prompts are short and in English, from four subjects.
+- All prompts are in English. The synthetic ones are short and come from four subjects.
 
 ## What I would do next
 
-1. Have people label a set of real answers, and test on that.
-2. Rebuild the data so all four labels have similar lengths. Then the model can't use the shortcut.
-3. Add a local model as a judge that checks facts. It must score answers without seeing the labels, and I would save the script and every raw output so others can check it.
+1. Test the checks on more real answers. This test was too small to show clearly what they add.
+2. Give the judge a source to check against, such as a search result, instead of asking it from memory.
+3. Rebuild the synthetic data so all four labels have similar lengths. Then the model can't use the shortcut.
 
 ## Credit
 
