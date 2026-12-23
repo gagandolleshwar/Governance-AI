@@ -1,0 +1,93 @@
+# Asks local models about every real answer, on GitHub's machines, and keeps every raw reply.
+# The run is public, so anyone can see which model, prompt and code made each score.
+name: collect
+
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: Which half
+        type: choice
+        options: [dev, test]
+      signals:
+        description: What to collect. "compare" needs "repeat" before it, and "big_judge" is best run alone.
+        default: judge repeat compare
+      shards:
+        description: Which of the 16 parts, with spaces between them. Empty means all.
+
+permissions:
+  contents: read
+
+env:
+  SHARDS: 16
+  ANSWERS: qwen2.5:3b  # writes the repeat answers
+  JUDGE: gemma3:4b     # judges, and compares the answer with the repeats
+  BIG_JUDGE: gemma3:12b
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.read.outputs.shards }}
+    steps:
+      - id: read
+        env:
+          PARTS: ${{ inputs.shards }}
+        run: |
+          parts="${PARTS:-$(seq -s ' ' 0 $((SHARDS - 1)))}"
+          echo "shards=[${parts// /,}]" | tee -a "$GITHUB_OUTPUT"
+
+  ask:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Get the models
+        env:
+          SIGNALS: ${{ inputs.signals }}
+        run: |
+          # The installer starts Ollama only where systemd runs, and some machines have none.
+          sudo systemctl stop ollama || true
+          # Its cache of old prompts can grow to 8 GB, which ran machines with the big judge out of memory.
+          export LLAMA_ARG_CACHE_RAM=0
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          curl -s --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
+          for signal in $SIGNALS; do
+            case "$signal" in
+              repeat) model="$ANSWERS" ;;
+              big_judge) model="$BIG_JUDGE" ;;
+              *) model="$JUDGE" ;;
+            esac
+            ollama pull "$model"
+            echo "$signal $model" >> /tmp/plan
+          done
+          ollama list
+      - name: Ask
+        env:
+          SPLIT: ${{ inputs.split }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          while read -r signal model; do
+            python scripts/collect_signals.py "$signal" --model "$model" \
+              --split "$SPLIT" --shard "$SHARD" --shards "$SHARDS"
+          done < /tmp/plan
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: replies-${{ matrix.shard }}
+          path: |
+            data/real/raw/
+            /tmp/ollama.log
+          if-no-files-found: error

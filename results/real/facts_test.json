@@ -1,0 +1,10 @@
+{
+  "answers": 2294,
+  "bad": 419,
+  "stock_phrase_share": 0.1425,
+  "human_said_bad_but_all_checks_said_fine": 139,
+  "human_said_fine_but_all_checks_said_bad": 54,
+  "judge_seconds": 4.3,
+  "big_judge_seconds": 11.47,
+  "repeat_seconds": 18.32
+}

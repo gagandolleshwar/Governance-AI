@@ -24,3 +24,7 @@ jobs:
         run: python run.py
       - name: Check the rebuilt results
         run: pytest -q tests/test_results.py
+      - name: Rebuild the results on real answers
+        run: python run_real.py
+      - name: Check that nothing changed
+        run: git diff --exit-code results/real

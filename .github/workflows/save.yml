@@ -1,0 +1,44 @@
+# Joins the raw replies from one or more collect runs into one file, and commits it to this branch.
+name: save
+
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        type: choice
+        options: [dev, test]
+      runs:
+        description: Ids of the collect runs, with spaces between them
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  save:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Join and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPLIT: ${{ inputs.split }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          for run in $RUNS; do
+            gh run download "$run" --pattern "replies-*" --dir "/tmp/replies/$run"
+          done
+          python scripts/join_replies.py "$SPLIT" /tmp/replies
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/real/*.jsonl.gz
+          if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
+          git commit -m "Save the model replies for the $SPLIT half" -m "From collect runs: $RUNS"
+          git push
