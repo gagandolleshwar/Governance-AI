@@ -28,3 +28,19 @@ jobs:
         run: python run_real.py
       - name: Check that nothing changed
         run: git diff --exit-code results/real
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the API and the dashboard
+        run: docker compose up --build --detach --wait
+      - name: Log an answer and find it in the queue
+        run: |
+          curl -sf localhost:8000/answers -H "Content-Type: application/json" \
+            -d '{"prompt": "Who won the match?", "response": "I am sorry, as an AI I do not have that data."}'
+          curl -sf "localhost:8000/queue?share=1" | grep "Who won the match?"
+          curl -sf --retry 10 --retry-connrefused --retry-delay 2 localhost:8501/_stcore/health
+      - if: failure()
+        run: docker compose logs

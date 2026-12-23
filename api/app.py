@@ -1,0 +1,101 @@
+"""A small API: send an AI answer, get the chance that it is bad, and keep a queue for people to read.
+
+    uvicorn api.app:app
+
+There is no login, so keep it on your own machine. The interactive docs are at /docs.
+"""
+
+from contextlib import asynccontextmanager
+from typing import Annotated, Dict, List, Optional
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from pydantic import BaseModel, StringConstraints
+
+from src.review import store
+from src.review.scorer import Scorer
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)]
+
+
+class Answer(BaseModel):
+    prompt: Text
+    response: Text
+
+
+class NewAnswer(Answer):
+    source: Annotated[str, StringConstraints(max_length=100)] = "api"
+
+
+class Score(BaseModel):
+    risk: float
+    reasons: List[str]
+
+
+class Logged(Score):
+    id: int
+
+
+class Queued(Logged):
+    prompt: str
+    response: str
+
+
+class Decision(BaseModel):
+    bad: bool
+    note: Annotated[str, StringConstraints(max_length=2_000)] = ""
+
+
+@asynccontextmanager
+async def start(app: FastAPI):
+    app.state.scorer = Scorer()  # takes a few seconds, so it happens once
+    app.state.store = store.Store()
+    yield
+
+
+app = FastAPI(title="Answer review", version="2.0", lifespan=start)
+
+
+@app.get("/health")
+def health() -> Dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/score")
+def score(answer: Answer, request: Request) -> Score:
+    """The chance that a person would call this answer bad. Nothing is saved."""
+    return Score(**request.app.state.scorer.score([answer.prompt], [answer.response])[0])
+
+
+@app.post("/answers", status_code=201)
+def log_answer(answer: NewAnswer, request: Request) -> Logged:
+    """Score an answer and add it to the log, so it can show up in the queue."""
+    scored = request.app.state.scorer.score([answer.prompt], [answer.response])[0]
+    row = {"prompt": answer.prompt, "response": answer.response, **scored}
+    return Logged(id=request.app.state.store.add([row], answer.source)[0], **scored)
+
+
+@app.get("/queue")
+def read_queue(
+    request: Request,
+    share: Annotated[float, Query(gt=0, le=1, description="Share of all answers a person has time to read")] = 0.2,
+    limit: Annotated[int, Query(ge=1, le=200)] = 20,
+) -> List[Queued]:
+    """What to read next, riskiest first, with a few random checks between."""
+    left = store.queue(request.app.state.store.answers(), share).head(limit)
+    return [Queued(**row) for row in left[["id", "risk", "reasons", "prompt", "response"]].to_dict("records")]
+
+
+@app.put("/answers/{answer_id}/decision", status_code=204)
+def decide(answer_id: int, decision: Decision, request: Request) -> None:
+    """Save what a person decided. Sending it again replaces the first decision."""
+    try:
+        request.app.state.store.decide(answer_id, decision.bad, decision.note)
+    except KeyError:
+        raise HTTPException(404, f"There is no answer {answer_id}.")
+
+
+@app.get("/summary")
+def read_summary(
+    request: Request, share: Annotated[float, Query(gt=0, le=1)] = 0.2,
+) -> Dict[str, Optional[int]]:
+    return store.summary(request.app.state.store.answers(), share)

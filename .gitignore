@@ -21,3 +21,6 @@ outputs/models/
 outputs/plots/
 outputs/experimental/
 data/real/raw/
+
+# The review log, with whatever answers people put in it
+data/review.db*

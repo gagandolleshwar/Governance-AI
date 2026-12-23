@@ -1,5 +1,6 @@
 from streamlit.testing.v1 import AppTest
 
+from src.review import store
 from tests.conftest import ROOT
 
 
@@ -17,3 +18,34 @@ def test_empty_filter_shows_a_message():
     app.multiselect[0].set_value([]).run()
     assert not app.exception
     assert "No answers match" in app.info[0].value
+
+
+def test_review_queue_from_loading_to_undo(tmp_path, monkeypatch):
+    monkeypatch.setenv("REVIEW_DB", str(tmp_path / "review.db"))
+    app = AppTest.from_file(str(ROOT / "dashboard/review_queue.py"), default_timeout=120).run()
+    assert "no answers yet" in app.info[0].value
+    app.button[0].click().run()
+    assert not app.exception
+    start = int(app.metric[0].value)
+    assert start > 40  # the top 20% of 200, plus random checks
+
+    button = lambda label: next(b for b in app.button if b.label == label)
+    button("It's bad").click().run()
+    assert not app.exception
+    assert [app.metric[i].value for i in range(3)] == [str(start - 1), "1", "1"]
+    assert "Saved answer" in app.success[0].value
+    second = app.text[0].value
+    button("Skip for now").click().run()
+    assert app.text[0].value != second and app.metric[1].value == "1"
+    button("Undo").click().run()
+    assert [app.metric[i].value for i in range(3)] == [str(start), "0", "0"]
+
+
+def test_review_queue_with_your_own_answers(tmp_path, monkeypatch):
+    """Answers from the API have no label and no AI checks to show."""
+    monkeypatch.setenv("REVIEW_DB", str(tmp_path / "review.db"))
+    store.Store().add([{"prompt": "q", "response": "a", "risk": 0.5, "reasons": ["why"]}] * 5, "api")
+    app = AppTest.from_file(str(ROOT / "dashboard/review_queue.py"), default_timeout=60).run()
+    next(b for b in app.button if b.label == "It's bad").click().run()
+    assert not app.exception
+    assert "Saved answer" in app.success[0].value and "labeled" not in app.success[0].value
