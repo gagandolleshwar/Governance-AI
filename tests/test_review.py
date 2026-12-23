@@ -79,11 +79,26 @@ def test_what_the_score_misses_is_counted_only_from_random_checks_below_the_cut(
         log.decide(answer, bad)
     s = store.summary(log.answers(), 0.4)
     assert (s["read"], s["bad"], s["random_read"], s["random_bad"]) == (4, 3, 2, 1)
+    day = store.by_day(log.answers(), 0.4).iloc[0]
+    assert (day.random_checks_read, day.random_checks_bad) == (2, 1)
+
+
+def test_random_checks_are_a_tenth_of_answers_and_ignore_the_score(log):
+    log.add(scored([0.01] * 5000), "low", random.Random(1))
+    log.add(scored([0.99] * 5000), "high", random.Random(1))
+    df = log.answers()
+    low, high = (df[df.source == source].random_check.tolist() for source in ("low", "high"))
+    assert low == high and sum(low) / 5000 == pytest.approx(0.1, abs=0.015)
+
+
+def test_the_first_answer_is_always_in_the_queue(log):
+    log.add(scored([0.1]), "test", random.Random(1))
+    assert len(store.queue(log.answers(), 0.05)) == 1
 
 
 def test_an_empty_log_works(log):
     df = log.answers()
-    assert store.queue(df, 0.2).empty and store.by_day(df).empty
+    assert store.queue(df, 0.2).empty and store.by_day(df, 0.2).empty
     assert store.summary(df, 0.2)["left"] == 0
 
 

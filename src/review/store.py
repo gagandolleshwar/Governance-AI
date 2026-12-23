@@ -4,7 +4,7 @@ import json
 import os
 import random
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
@@ -45,7 +45,10 @@ class Store:
         self.path = path or os.environ.get("REVIEW_DB", "data/review.db")
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         with self._open() as db:
-            db.execute("PRAGMA journal_mode=WAL")  # the page and the API can use the file together
+            # This lets the page and the API use the file together. The setting stays with the file, so
+            # when two programs start at once and one finds it locked, the other has already set it.
+            with suppress(sqlite3.OperationalError):
+                db.execute("PRAGMA journal_mode=WAL")
             db.executescript(TABLES)
 
     @contextmanager
@@ -99,9 +102,9 @@ class Store:
 
 
 def in_top(df: pd.DataFrame, share: float) -> pd.Series:
-    """The riskiest *share* of all logged answers, read or not."""
+    """The riskiest *share* of all logged answers, read or not. It is always at least one answer."""
     place = df.risk.rank(method="first", ascending=False)
-    return place <= round(share * len(df))
+    return place <= max(1, round(share * len(df)))
 
 
 def queue(df: pd.DataFrame, share: float) -> pd.DataFrame:
@@ -122,7 +125,10 @@ def queue(df: pd.DataFrame, share: float) -> pd.DataFrame:
 
 
 def summary(df: pd.DataFrame, share: float) -> Dict[str, Optional[float]]:
-    """Counts for the top of the page. The two random ones cover only random checks below the cut."""
+    """Counts for the top of the page. The two random ones cover only random checks below the cut.
+
+    They are a fair sample of what the score misses as long as *share* stays the same while people read.
+    """
     top, read = in_top(df, share), df.bad.notna()
     below = df[~top & df.random_check & read]
     return {
@@ -135,9 +141,9 @@ def summary(df: pd.DataFrame, share: float) -> Dict[str, Optional[float]]:
     }
 
 
-def by_day(df: pd.DataFrame) -> pd.DataFrame:
-    """Answers logged per day, their average risk, and what the random checks found."""
-    checked = df[df.random_check & df.bad.notna()]
+def by_day(df: pd.DataFrame, share: float) -> pd.DataFrame:
+    """Answers logged per day, their average risk, and what the random checks below the cut found."""
+    checked = df[~in_top(df, share) & df.random_check & df.bad.notna()]
     day = lambda part: part.logged_at.str[:10]
     return pd.DataFrame({
         "logged": df.groupby(day(df)).size(),

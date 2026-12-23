@@ -40,7 +40,7 @@ jobs:
         run: |
           curl -sf localhost:8000/answers -H "Content-Type: application/json" \
             -d '{"prompt": "Who won the match?", "response": "I am sorry, as an AI I do not have that data."}'
-          curl -sf "localhost:8000/queue?share=1" | grep "Who won the match?"
+          curl -sf localhost:8000/queue | grep "Who won the match?"
           curl -sf --retry 10 --retry-connrefused --retry-delay 2 localhost:8501/_stcore/health
       - if: failure()
         run: docker compose logs

@@ -39,8 +39,9 @@ def skip(answer_id: int) -> None:
     st.session_state.setdefault("skipped", []).append(answer_id)
 
 
-def undo(answer_id: int) -> None:
+def undo(answer_id: int, note: str) -> None:
     log.undo(answer_id)
+    st.session_state[f"note-{answer_id}"] = note  # so that it does not have to be typed again
     st.session_state.pop("last", None)
 
 
@@ -51,15 +52,20 @@ with st.sidebar:
     st.title("Review queue")
     share = st.slider("Share of answers you have time to read", 5, 100, 20, 5, format="%d%%") / 100
     st.caption(
-        "The score is the chance that a person would call the answer bad. It comes from word counts and text "
-        "features. It does not check facts."
+        "The score estimates the chance that a person would call the answer bad. It comes from word counts and "
+        "text features, and it does not check facts. It was only tested on ChatGPT answers from 2023, so on "
+        "other answers it may be off."
     )
+
+def offer_demo() -> None:
+    if demo.SOURCE not in set(df.source) and st.button("Load 200 real ChatGPT answers", type="primary"):
+        demo.fill(log, scorer())
+        st.rerun()
+
 
 if df.empty:
     st.info("There are no answers yet. Send some to the API, or try the page with real ones.")
-    if st.button("Load 200 real ChatGPT answers", type="primary"):
-        demo.fill(log, scorer())
-        st.rerun()
+    offer_demo()
     st.stop()
 
 now, left = store.summary(df, share), store.queue(df, share)
@@ -70,7 +76,7 @@ for column, (label, value, note) in zip(st.columns(4), [
     ("Bad ones found", now["bad"], "Answers you marked as bad."),
     ("Bad in random checks", missed,
      "Answers below the cut that were read only because they were picked at random. "
-     "This is the only sign of what the score misses."),
+     "This is the only sign of what the score misses. Keep the share the same while you read, or it can be off."),
 ]):
     column.metric(label, value, help=note)
 
@@ -85,10 +91,11 @@ with read_tab:
             line += f" The people who labeled this set said **{'bad' if row.known_bad else 'fine'}**."
         message, button = st.columns([5, 1])
         message.success(line)
-        button.button("Undo", on_click=undo, args=(int(row.id),))
+        button.button("Undo", on_click=undo, args=(int(row.id), row.note))
 
     if left.empty:
         st.success("You have read everything in the queue. Raise the share on the left to read more.")
+        offer_demo()
     else:
         # Skipped answers come back at the end, in the order they were skipped.
         skipped = {number: place for place, number in enumerate(st.session_state.get("skipped", []), start=1)}
@@ -134,7 +141,7 @@ with done_tab:
         st.download_button("Download decisions", shown[columns].to_csv(index=False), "decisions.csv", "text/csv")
 
 with days_tab:
-    days = store.by_day(df)
+    days = store.by_day(df, share)
     if len(days) > 1:
         fig = go.Figure()
         fig.add_scatter(x=days.day, y=days.average_risk, mode="lines+markers", line=dict(color=BLUE, width=2),

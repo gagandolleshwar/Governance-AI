@@ -46,6 +46,10 @@ def test_review_queue_with_your_own_answers(tmp_path, monkeypatch):
     monkeypatch.setenv("REVIEW_DB", str(tmp_path / "review.db"))
     store.Store().add([{"prompt": "q", "response": "a", "risk": 0.5, "reasons": ["why"]}] * 5, "api")
     app = AppTest.from_file(str(ROOT / "dashboard/review_queue.py"), default_timeout=60).run()
+    app.text_input[0].set_value("made up")
     next(b for b in app.button if b.label == "It's bad").click().run()
     assert not app.exception
     assert "Saved answer" in app.success[0].value and "labeled" not in app.success[0].value
+    assert "Load 200 real ChatGPT answers" in [b.label for b in app.button]  # nothing left, so it offers more
+    next(b for b in app.button if b.label == "Undo").click().run()
+    assert app.text_input[0].value == "made up"

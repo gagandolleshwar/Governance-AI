@@ -8,6 +8,9 @@ from src.review.scorer import Scorer
 from src.review.store import Store
 
 
+SOURCE = "HaluEval, closed half"
+
+
 def answers(scorer: Scorer, n: int = 200) -> List[Dict]:
     """The first *n* in the fixed random order, with the human label and what the saved checks said."""
     df = data.load()
@@ -25,4 +28,4 @@ def answers(scorer: Scorer, n: int = 200) -> List[Dict]:
 
 
 def fill(store: Store, scorer: Scorer, n: int = 200) -> int:
-    return len(store.add(answers(scorer, n), source="HaluEval, closed half", rng=random.Random(0)))
+    return len(store.add(answers(scorer, n), source=SOURCE, rng=random.Random(0)))

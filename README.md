@@ -169,7 +169,7 @@ pytest                               # runs the tests
 
 ### Use it on your own answers
 
-The review queue puts the riskiest answers first and saves what you decide. It is the second page of the dashboard, and it can load 200 real answers to try. A few answers are picked at random, whatever their score. Those show what the score misses.
+The review queue puts the riskiest answers first and saves what you decide. It is the second page of the dashboard, and it can load 200 real answers to try. A few answers are picked at random, whatever their score. Those show what the score misses, as long as you keep the reading share the same.
 
 There is also a small API. One command starts both, if you have Docker:
 
@@ -184,7 +184,9 @@ The answer gets a score and shows up in the queue. Every call is listed at `loca
 
 The queue ranks with word counts and text features, which found 42.2% of the bad answers when reading 20%. I left out the local models because they take about 34 seconds per answer and I could not show clearly that they add anything. The API scores an answer in about 30 ms, and 95% of 500 calls took under 39 ms, one at a time on a 4-core machine ([timing](results/api_speed.json)).
 
-There is no login, so keep it on your own machine.
+I only tested the score on ChatGPT answers from one 2023 dataset. On your own answers it may be off, so read the random checks before you trust it.
+
+There is no login, so both only open on your own machine.
 
 The embeddings are saved in the repo, so nothing needs a model download or an API key.
 The replies from the local models are saved too, so you don't need to run them.

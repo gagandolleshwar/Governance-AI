@@ -10,6 +10,7 @@ from typing import Dict, List
 
 import numpy as np
 import pandas as pd
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 from src.triage import data, rank
@@ -49,8 +50,9 @@ class Scorer:
     def _reasons(self, text: str, stock_phrase: bool, top: int = 5) -> List[str]:
         counts, model = self.words[0], self.words[-1]
         push = counts.transform([text]).multiply(model.coef_[0]).tocoo()
-        best = sorted(zip(push.data, push.col), reverse=True)[:top]
-        words = [self.names[column] for value, column in best if value > 0]
+        words = [self.names[column] for value, column in sorted(zip(push.data, push.col), reverse=True) if value > 0]
+        # Words like "the" count in the score, but they tell a reader nothing.
+        words = [word for word in words if not ENGLISH_STOP_WORDS.issuperset(word.split())][:top]
         reasons = []
         if stock_phrase:
             reasons.append("It uses a stock phrase, such as \"I'm sorry\" or \"as an AI\".")

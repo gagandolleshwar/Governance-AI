@@ -8,13 +8,15 @@ There is no login, so keep it on your own machine. The interactive docs are at /
 from contextlib import asynccontextmanager
 from typing import Annotated, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query, Request
-from pydantic import BaseModel, StringConstraints
+from fastapi import FastAPI, HTTPException, Path, Query, Request
+from pydantic import BaseModel, BeforeValidator, StringConstraints
 
 from src.review import store
 from src.review.scorer import Scorer
 
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)]
+# JSON can carry half of an emoji, which cannot be saved. It becomes a question mark.
+Clean = BeforeValidator(lambda text: text.encode("utf-8", "replace").decode() if isinstance(text, str) else text)
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000), Clean]
 
 
 class Answer(BaseModel):
@@ -23,7 +25,7 @@ class Answer(BaseModel):
 
 
 class NewAnswer(Answer):
-    source: Annotated[str, StringConstraints(max_length=100)] = "api"
+    source: Annotated[str, StringConstraints(max_length=100), Clean] = "api"
 
 
 class Score(BaseModel):
@@ -42,7 +44,7 @@ class Queued(Logged):
 
 class Decision(BaseModel):
     bad: bool
-    note: Annotated[str, StringConstraints(max_length=2_000)] = ""
+    note: Annotated[str, StringConstraints(max_length=2_000), Clean] = ""
 
 
 @asynccontextmanager
@@ -62,7 +64,7 @@ def health() -> Dict[str, str]:
 
 @app.post("/score")
 def score(answer: Answer, request: Request) -> Score:
-    """The chance that a person would call this answer bad. Nothing is saved."""
+    """The estimated chance that a person would call this answer bad. Nothing is saved."""
     return Score(**request.app.state.scorer.score([answer.prompt], [answer.response])[0])
 
 
@@ -86,7 +88,7 @@ def read_queue(
 
 
 @app.put("/answers/{answer_id}/decision", status_code=204)
-def decide(answer_id: int, decision: Decision, request: Request) -> None:
+def decide(answer_id: Annotated[int, Path(ge=1, lt=2**63)], decision: Decision, request: Request) -> None:
     """Save what a person decided. Sending it again replaces the first decision."""
     try:
         request.app.state.store.decide(answer_id, decision.bad, decision.note)
