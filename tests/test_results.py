@@ -64,3 +64,25 @@ def test_readme_files_exist_and_style_holds():
     for link in re.findall(r"\]\((?!http|#)([^)]+)\)", readme):
         assert (ROOT / link).exists(), link
     assert "\u2014" not in readme
+
+
+def test_readme_numbers_on_real_answers_match_results():
+    readme = (ROOT / "README.md").read_text()
+    table = {r.ranking: 100 * r.found_reading_20pct for r in pd.read_csv(RESULTS / "real/rankings_test.csv").itertuples()}
+    names = {
+        "Random": "Random",
+        "Version 1 detector, text features only": "Version 1 detector",
+        "Repeat check alone": "Repeat check alone",
+        "Small judge alone": "Small judge alone",
+        "Big judge alone": "Big judge alone",
+        "Word counts": "Words",
+        "Word counts and text features, used in the queue": "Words, text features",
+        "Word counts, text features and all three checks": "Words, text features, all checks",
+    }
+    shown = dict(re.findall(r"^\| \**([^|*]+?)\** \| \**([\d.]+)%\** \|$", readme, re.M))
+    assert {name: float(shown[name]) for name in names} == {
+        name: pytest.approx(table[row], abs=0.05001) for name, row in names.items()}
+    facts = json.loads((RESULTS / "real/facts_test.json").read_text())
+    read = round(0.2 * facts["answers"])
+    assert f"**{round(table['Words, text features'] / 100 * facts['bad'])} bad answers**" in readme
+    assert f"finds about {round(read * facts['bad'] / facts['answers'])}." in readme
