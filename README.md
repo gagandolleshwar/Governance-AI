@@ -12,13 +12,15 @@ AI systems write more answers than people can check. I built a review queue that
 
 ![Review queue with a question, an answer, the buttons to mark it fine or bad, and the reasons for its place](docs/review_queue.png)
 
+**Who it is for:** a small team that runs an AI assistant and has time to read only some of its answers. Tools like [Langfuse](https://langfuse.com/docs/evaluation/evaluation-methods/annotation-queues) and [Datadog](https://docs.datadoghq.com/llm_observability/evaluations/annotation_queues) have review queues too. Their guides describe filling a queue by hand, with filters or with a random sample. My question is how much better a simple ranking does than a random sample.
+
 This is not an AI text detector. Every answer here was written by AI. The question is whether the answer is good.
 
 ## How the queue works
 
 1. Each answer gets a score, which estimates the chance that a person would call it bad.
 2. You choose how much you have time to read, such as 20%. The riskiest answers come first.
-3. You mark each answer as fine or bad. The reasons for its place stay closed until you open them, so they don't sway you.
+3. You mark each answer as fine or bad, with a click or a key. The reasons for its place stay closed until you open them, so they don't sway you.
 4. About one in ten answers is picked at random, whatever its score. One of these comes after every four risky ones.
 
 I added the random picks because a queue like this hides its own mistakes. If you only read what the score calls risky, you never see what it misses.

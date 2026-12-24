@@ -1,6 +1,6 @@
 [theme]
 base = "light"
-primaryColor = "#257de0"
+primaryColor = "#1a6bc7"
 
 [browser]
 gatherUsageStats = false
@@ -8,3 +8,5 @@ gatherUsageStats = false
 [server]
 # There is no login, so only this machine can open the pages.
 address = "localhost"
+# Stops a web page from pointing its own address at this machine to read the log through the browser.
+allowedHosts = ["localhost", "127.0.0.1"]

@@ -30,7 +30,7 @@ def test_review_queue_from_loading_to_undo(tmp_path, monkeypatch):
     assert start > 40  # the top 20% of 200, plus random checks
 
     button = lambda label: next(b for b in app.button if b.label == label)
-    button("It's bad").click().run()
+    button("Mark as bad").click().run()
     assert not app.exception
     assert [app.metric[i].value for i in range(3)] == [str(start - 1), "1", "1"]
     assert "Saved answer" in app.success[0].value
@@ -44,10 +44,10 @@ def test_review_queue_from_loading_to_undo(tmp_path, monkeypatch):
 def test_review_queue_with_your_own_answers(tmp_path, monkeypatch):
     """Answers from the API have no label and no AI checks to show."""
     monkeypatch.setenv("REVIEW_DB", str(tmp_path / "review.db"))
-    store.Store().add([{"prompt": "q", "response": "a", "risk": 0.5, "reasons": ["why"]}] * 5, "api")
+    store.Store().add([{"prompt": "q", "response": "a", "risk": 0.5, "reasons": ["why"]}], "api")
     app = AppTest.from_file(str(ROOT / "dashboard/review_queue.py"), default_timeout=60).run()
     app.text_input[0].set_value("made up")
-    next(b for b in app.button if b.label == "It's bad").click().run()
+    next(b for b in app.button if b.label == "Mark as bad").click().run()
     assert not app.exception
     assert "Saved answer" in app.success[0].value and "labeled" not in app.success[0].value
     assert "Load 200 real ChatGPT answers" in [b.label for b in app.button]  # nothing left, so it offers more
