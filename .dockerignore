@@ -1,0 +1,11 @@
+.git
+.github
+**/__pycache__
+.pytest_cache
+venv
+.venv
+notebooks
+experiments
+tests
+data/review.db*
+data/real/raw

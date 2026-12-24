@@ -1,0 +1,8 @@
+{
+  "requests": 500,
+  "one_at_a_time": true,
+  "machine": "x86_64, 4 cores",
+  "half_within_ms": 29.5,
+  "95pct_within_ms": 38.2,
+  "slowest_ms": 56.9
+}

@@ -1,0 +1,26 @@
+# docker compose up
+#   API:   http://localhost:8000/docs
+#   Pages: http://localhost:8501
+#
+# There is no login, so both are open only to this machine.
+services:
+  api:
+    build: .
+    image: governance-ai
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["log:/log"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  pages:
+    image: governance-ai
+    command: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.headless true
+    ports: ["127.0.0.1:8501:8501"]
+    volumes: ["log:/log"]
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  log:

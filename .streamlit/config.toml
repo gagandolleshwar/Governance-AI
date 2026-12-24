@@ -4,3 +4,7 @@ primaryColor = "#257de0"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+# There is no login, so only this machine can open the pages.
+address = "localhost"

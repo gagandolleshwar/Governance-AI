@@ -167,9 +167,30 @@ streamlit run dashboard/app.py       # opens the dashboard
 pytest                               # runs the tests
 ```
 
+### Use it on your own answers
+
+The review queue puts the riskiest answers first and saves what you decide. It is the second page of the dashboard, and it can load 200 real answers to try. A few answers are picked at random, whatever their score. Those show what the score misses, as long as you keep the reading share the same.
+
+There is also a small API. One command starts both, if you have Docker:
+
+```bash
+docker compose up                    # the API is on port 8000, the dashboard on 8501
+
+curl localhost:8000/answers -H "Content-Type: application/json" \
+  -d '{"prompt": "Who won the match?", "response": "I am sorry, as an AI I do not have that data."}'
+```
+
+The answer gets a score and shows up in the queue. Every call is listed at `localhost:8000/docs`.
+
+The queue ranks with word counts and text features, which found 42.2% of the bad answers when reading 20%. I left out the local models because they take about 34 seconds per answer and I could not show clearly that they add anything. The API scores an answer in about 30 ms, and 95% of 500 calls took under 39 ms, one at a time on a 4-core machine ([timing](results/api_speed.json)).
+
+I only tested the score on ChatGPT answers from one 2023 dataset. On your own answers it may be off, so read the random checks before you trust it.
+
+There is no login, so both only open on your own machine.
+
 The embeddings are saved in the repo, so nothing needs a model download or an API key.
 The replies from the local models are saved too, so you don't need to run them.
-GitHub runs the tests, `run.py` and `run_real.py` on every pull request.
+GitHub runs the tests, `run.py`, `run_real.py` and the Docker start on every pull request.
 
 | Path | What it holds |
 |---|---|
@@ -178,7 +199,8 @@ GitHub runs the tests, `run.py` and `run_real.py` on every pull request.
 | `data/real/` | The real answers and every raw reply from the models |
 | `src/detection.py` | Prompt splits, thresholds and calibration |
 | `src/features.py` | The 16 features |
-| `dashboard/app.py` | The dashboard |
+| `dashboard/` | The dashboard and the review queue |
+| `api/`, `src/review/` | The API, the scorer and the log of decisions |
 | `results/` | Every table and chart used above |
 | `notebooks/`, `experiments/` | My first version, kept as it was run |
 | `docs/` | The original plan and progress log |
