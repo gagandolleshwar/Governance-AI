@@ -16,6 +16,12 @@ AI systems write more answers than people can check. I built a review queue that
 
 This is not an AI text detector. Every answer here was written by AI. The question is whether the answer is good.
 
+## Why I built this
+
+I'm working toward becoming an AI engineer. I think governance, security and observability really matter for AI products right now, and this project is my attempt to work in those areas. The idea is to flag bad and made-up answers, and to keep a person in the loop.
+
+My larger goal is to learn how this would look in the real workflows of a company or a product. This project is a first step, and it does not get there yet.
+
 ## How the queue works
 
 1. Each answer gets a score, which estimates the chance that a person would call it bad.
