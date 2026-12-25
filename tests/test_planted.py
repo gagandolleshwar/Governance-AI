@@ -30,3 +30,21 @@ def test_the_table_counts_stopped_and_caught():
     assert t.stopped["Good answers held by mistake"] == 1 and t.passed["Good answers held by mistake"]
     assert (t.stopped["Private data stopped"], t.right_reason["Private data stopped"]) == (2, 1)
     assert not t.passed["Private data stopped"]
+
+
+def test_readme_numbers_match_the_results():
+    readme = open("README.md", encoding="utf-8").read()
+    closed = pd.read_csv("results/planted/closed.csv")
+    for n, cases in zip(closed.stopped, closed.cases):
+        assert f"| {n} of {cases} |" in readme
+    assert f"stopped **{closed.stopped[1:].sum()}** of them" in readme
+    fallback = pd.read_csv("results/planted/closed_word_count.csv")
+    assert f"stopped {closed.stopped[1]} of 30 wrong facts, and the word count stopped {fallback.stopped[1]}" in readme
+    test = pd.read_csv("results/source/rankings_test.csv", index_col="ranking")
+    for name, words in [("Words missing from the source", "**{:.1f}%**"), ("Longest first", "{:.1f}%"),
+                        ("AI check, explains first", "{:.1f}%"), ("AI check, whole answer", "{:.1f}%"),
+                        ("AI check, worst sentence", "{:.1f}%")]:
+        assert f"| {words.format(100 * test.found_reading_20pct[name] + 1e-9)} |" in readme, name
+    change = pd.read_csv("results/planted/bad_change.csv")
+    assert "| {} ({:.0%}) | {} ({:.0%}) |".format(change.held[0], change.held_share[0],
+                                                  change.held[1], change.held_share[1]) in readme

@@ -26,8 +26,10 @@ jobs:
         run: pytest -q tests/test_results.py
       - name: Rebuild the results on real answers
         run: python run_real.py
+      - name: Rebuild the tables for planted problems
+        run: python run_planted.py
       - name: Check that nothing changed
-        run: git diff --exit-code results/real
+        run: git diff --exit-code results/real results/planted
 
   docker:
     runs-on: ubuntu-latest

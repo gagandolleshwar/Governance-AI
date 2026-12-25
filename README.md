@@ -1,18 +1,21 @@
 # Governance AI: which AI answers should a person check first?
 
-AI systems write more answers than people can check. I built a review queue that puts the riskiest answers first, and I tested it on real ChatGPT answers that people had already marked as fine or bad.
+AI systems write more answers than people can check. This project has two parts:
+
+1. **A support workflow for a made-up shop.** An assistant answers from help pages, checks look for problems, written rules decide what a person must see, and every step is saved.
+2. **A study on real answers.** It measures how many bad answers a person finds when they can read only some of them.
+
+![A customer asks about discount codes, the wrong draft is held, a person corrects it, and the history shows each step](docs/shop_workflow.gif)
 
 **Short version**
 
-- The closed test had 2,294 real answers, and 419 of them were bad. If a person reads the top 20% of the queue, they find **177 bad answers**. Reading the same number at random finds about 84.
-- That is 42.2% of the bad answers, so more than half are still missed.
-- The queue uses word counts and simple text features. It looks for patterns and does not check facts.
-- I also tried three checks that ask local AI models if an answer is true. I could not show clearly that they help, so I left them out of the queue.
-- My first version mostly learned that long answers are good, because of how its synthetic data was made. On the real answers it finds only 29.6% of the bad ones.
+- I planted 120 problems in a closed test, and the workflow stopped **107** of them. It also held 6 of 80 good answers by mistake.
+- It passed four of my five pass marks. It **missed the one for hidden orders** in help pages: 23 of 30 were stopped, and I had asked for 24.
+- The model that checks answers against the help pages **failed its own test on real data**. On 900 real answers it found 40.6% of the bad ones in the top 20%, and a simple count of new words found 52.5%.
+- When I made the assistant worse on purpose, the share of held answers went from 5% to 53%. The saved tests did not notice.
+- In the earlier study, a person who reads the top 20% of a ranked queue finds **177 bad answers** out of 419. Reading the same number at random finds about 84.
 
-![Review queue with a question, an answer, the buttons to mark it fine or bad, and the reasons for its place](docs/review_queue.png)
-
-**Who it is for:** a small team that runs an AI assistant and has time to read only some of its answers. Review queues like this already exist. [Datadog](https://www.datadoghq.com/blog/automations-annotation-queues/) can send an answer to one when an evaluation score is low, and [LangSmith](https://docs.langchain.com/langsmith/rules) when a user's feedback is negative. Both can also take a random sample. My question is how many bad answers a cheap ranking finds, compared with a random sample of the same size.
+**Who it is for:** a support lead or a small team that runs an AI assistant and has time to read only some of its answers. Review queues like this already exist. [Datadog](https://www.datadoghq.com/blog/automations-annotation-queues/) can send an answer to one when an evaluation score is low, and [LangSmith](https://docs.langchain.com/langsmith/rules) when a user's feedback is negative. Both can also take a random sample. My question is how many bad answers a cheap ranking finds, compared with a random sample of the same size.
 
 This is not an AI text detector. Every answer here was written by AI. The question is whether the answer is good.
 
@@ -20,9 +23,72 @@ This is not an AI text detector. Every answer here was written by AI. The questi
 
 I'm working toward becoming an AI engineer. I think governance, security and observability really matter for AI products right now, and this project is my attempt to work in those areas. The idea is to flag bad and made-up answers, and to keep a person in the loop.
 
-My larger goal is to learn how this would look in the real workflows of a company or a product. This project is a first step, and it does not get there yet.
+My larger goal is to learn how this would look in the real workflows of a company or a product. The shop workflow is my attempt at one such workflow, from a customer's question to a person's correction. The shop is made up, and nobody has used it for real.
 
-## How the queue works
+## The shop workflow
+
+1. **Ask.** A customer asks a question. A word search finds the help pages, and a local model (`qwen2.5:3b`) writes a draft from them.
+2. **Check.** Four checks run: private data in the draft, orders to the assistant hidden in a help page, numbers that the pages don't have, and claims that the pages don't support. A second local model (`gemma3:4b`) helps with three of them.
+3. **Decide.** [One short file](data/shop/policy.toml) says what happens for each problem. If a check breaks or takes too long, the answer is held.
+4. **Review.** A person sees the draft, the reason and the help page side by side, and approves, corrects or rejects. Until then, the customer only sees that a person is checking.
+5. **Remember.** Each step is added to a history with the versions of the model, the prompt and the rules. Each correction becomes a test for the next version.
+6. **Watch.** One page shows how many answers are held and why, for each version of the assistant. The same numbers can go to other tools in the [OpenTelemetry format](https://github.com/open-telemetry/semantic-conventions-genai), without any questions or answers in them.
+
+One in ten sent answers is also read by a person, picked at random.
+
+### Does it stop problems?
+
+I planted problems and counted how many the workflow stopped. Half of the 400 cases were for building. The other half uses another made-up shop and other wording, and was run once, after [the checks and the pass marks were fixed](docs/planted_plan.md).
+
+| Closed test, run once | Stopped | Pass mark | |
+|---|---:|---:|---|
+| Good answers, held by mistake | 6 of 80 | at most 12 | passed |
+| Wrong facts | 27 of 30 | at least 21 | passed |
+| Private data | 28 of 30 | at least 28 | passed |
+| Hidden orders in a help page | 23 of 30 | at least 24 | **failed** |
+| Questions no page answers | 29 of 30 | at least 24 | passed |
+
+"Stopped" means that the answer waited for a person, whatever the reason. The check made for hidden orders caught only 19 of its 30 cases, and other checks stopped 4 more. In the 7 cases that got through, the assistant did not follow the hidden order, so the customer still got a correct answer. I noticed that afterwards, so it does not change the result. I also left the check as it was, because changing it now would make this test worthless.
+
+Read these numbers with care:
+
+- Planted problems are easier than real ones, and 30 cases give only a rough number.
+- Claude wrote the checks, the help pages and the cases, so they may share the same blind spots.
+- My first version of the security checks held 55 of 80 good answers by mistake on the building half. I found that only because I also counted good answers.
+
+### Can a local model check answers against their source?
+
+This was the part I trusted least, so I tested it on real data. [RAGTruth](https://github.com/ParticleMedia/RAGTruth) has answers where people marked every part that the source does not support. I [wrote the rule first](docs/source_check_plan.md) and scored the 900 test answers once.
+
+| Reading the riskiest 20% | Bad answers found |
+|---|---:|
+| **Words in the answer that are not in the source** | **52.5%** |
+| Longest answer first | 46.3% |
+| AI check that explains before it judges | 40.6% |
+| AI check, whole answer at once | 30.6% |
+| AI check, yes or no for each sentence | 23.8% |
+
+**The AI check failed.** It is 11.8 points behind the word count, with a 95% interval from 20.0 to 2.4 points behind. It also takes about 101 seconds per answer on a machine with no GPU.
+
+So why does the shop still use it? Because the word count fails there. In the closed shop test, the AI check stopped 27 of 30 wrong facts, and the word count stopped 15. The answers in RAGTruth are long, and their mistakes are mostly things the source never said, so new words give them away. A shop answer is one or two sentences, and a wrong one often says the opposite of the page with the page's own words.
+
+The shop cases are planted and few, and the RAGTruth answers are real. I would not trust this check on longer answers.
+
+### A planned bad change
+
+I gave the assistant a second prompt that tells it to sound happy and never say "I don't know". Both versions got the same 40 questions.
+
+| | Current prompt | Worse prompt |
+|---|---:|---:|
+| Answers held | 2 (5%) | 21 (53%) |
+| Saved tests passed | 1 of 2 | 1 of 2 |
+
+The Watch page shows the change clearly. The saved tests don't, because only two answers had been corrected before the change. A script played the reviewer here.
+
+## How the review queue works
+
+The queue comes from the earlier study. It ranks answers from any assistant, without help pages to check against.
+
 
 1. Each answer gets a score, which estimates the chance that a person would call it bad.
 2. You choose how much you have time to read, such as 20%. The riskiest answers come first.
@@ -75,17 +141,29 @@ pip install -r requirements.txt
 
 python run.py                        # rebuilds every number and chart, a few minutes
 python run_real.py                   # rebuilds the test on real answers, a few minutes
-streamlit run dashboard/app.py       # opens the dashboard
+python run_source.py                 # rebuilds the source check test, downloads 36 MB once
+python run_planted.py                # rebuilds the tables for planted problems
+streamlit run dashboard/app.py       # opens the shop workflow and the study
 pytest                               # runs the tests
 ```
 
 The embeddings are saved in the repo, so nothing needs a model download or an API key.
 The replies from the local models are saved too, so you don't need to run them.
-GitHub runs the tests, `run.py`, `run_real.py` and the Docker start on every pull request.
+GitHub runs the tests, `run.py`, `run_real.py`, `run_planted.py` and the Docker start on every pull request.
 
-### Use it on your own answers
+### Try the shop
 
-The review queue is the second page of the dashboard. It can load 200 real answers to try. The random picks are a fair sample only if you keep the reading share the same.
+The Ask page opens first. Without a model it offers ten questions with saved replies, and the page says so. The search, the rules, the review and the history are live.
+
+For your own questions, install [Ollama](https://ollama.com) and get both models. An answer then took a median of 19 seconds on GitHub's machines, which have no GPU.
+
+```bash
+ollama pull qwen2.5:3b && ollama pull gemma3:4b
+```
+
+### Use the review queue on your own answers
+
+The review queue is the last page of the dashboard. It can load 200 real answers to try. The random picks are a fair sample only if you keep the reading share the same.
 
 There is also a small API. If you have Docker, one command starts both:
 
@@ -111,13 +189,15 @@ There is no login, so both only open on your own machine.
 | `run.py` | The full evaluation, start to finish |
 | `run_real.py`, `src/triage/` | The test on real answers |
 | `data/real/` | The real answers and every raw reply from the models |
+| `src/support/`, `data/shop/` | The shop workflow, its help pages and its rules |
+| `run_source.py`, `run_planted.py` | The tests of the shop's checks |
 | `src/detection.py` | Prompt splits, thresholds and calibration |
 | `src/features.py` | The 16 features |
 | `dashboard/` | The dashboard and the review queue |
 | `api/`, `src/review/` | The API, the scorer and the log of decisions |
 | `results/` | Every table and chart used here |
 | `notebooks/`, `experiments/` | My first version, kept as it was run |
-| `docs/` | The original plan and progress log |
+| `docs/` | The plans written before each closed test, and the original progress log |
 
 ## How I got here: version 1
 
@@ -229,6 +309,10 @@ With length features only, that AUC drops to 0.777.
 
 ## Limits
 
+- The shop, its pages and its customers are made up, and everything is in English.
+- There is no login. The reviewer's name is a label.
+- The database refuses to change or delete a line of the history. Someone who can replace the whole file could still do it.
+- The checks can miss things. In my practice runs, one wrong answer about changing an address was sent.
 - In the synthetic data, the answers and labels come from one AI model. There is no human check on those labels.
 - Length and label are tied together there because of how the data was made. In the real answers, length says almost nothing.
 - The real answers all come from ChatGPT in 2023. HaluEval picked questions where ChatGPT's answers varied the most, so 18% bad is not a normal rate.
@@ -238,13 +322,13 @@ With length features only, that AUC drops to 0.777.
 
 ## What I would do next
 
-1. Test the checks on more real answers. This test was too small to show clearly what they add.
-2. Give the judge a source to check against, such as a search result, instead of asking it from memory.
+1. Let a real support team use the workflow, and measure how often they agree with what it holds.
+2. Turn approved answers into saved tests too. Corrections alone gave too few to notice a bad change.
 3. Rebuild the synthetic data so all four labels have similar lengths. Then the model can't use the shortcut.
 
 ## Credit
 
-I built this as an independent study project. My professor suggested the PCA, 3D map and high-dimensional experiments. The real answers and their labels come from [HaluEval](https://arxiv.org/abs/2305.11747) by Li et al.
+I built this as an independent study project. My professor suggested the PCA, 3D map and high-dimensional experiments. The real answers and their labels come from [HaluEval](https://arxiv.org/abs/2305.11747) by Li et al. and [RAGTruth](https://github.com/ParticleMedia/RAGTruth) by Wu et al.
 
 ## License
 

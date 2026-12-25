@@ -1,0 +1,3 @@
+version,answers,held,held_share,seconds,random_read,random_bad,tests,tests_passed
+"Prompt 1, qwen2.5:3b",40,2,0.05,18.89,0,0,2,1
+"Prompt 2, qwen2.5:3b",40,21,0.525,33.9735,0,0,2,1
