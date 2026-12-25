@@ -7,7 +7,7 @@ on:
       what:
         description: The real answers, the source check, or the planted problems (dev is their building half)
         type: choice
-        options: [answers, source, planted]
+        options: [answers, source, planted, bad_change]
       split:
         type: choice
         options: [dev, test]
@@ -46,6 +46,7 @@ jobs:
             planted)
               [[ "$SPLIT" = test ]] && half=closed || half=build
               python scripts/collect_planted.py --half "$half" --join /tmp/replies ;;
+            bad_change) cp "$(find /tmp/replies -name bad_change.jsonl | head -1)" data/planted/ ;;
           esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
