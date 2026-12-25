@@ -4,6 +4,10 @@ name: save
 on:
   workflow_dispatch:
     inputs:
+      what:
+        description: The real answers, the source check, or the planted problems (dev is their building half)
+        type: choice
+        options: [answers, source, planted]
       split:
         type: choice
         options: [dev, test]
@@ -29,16 +33,24 @@ jobs:
       - name: Join and commit
         env:
           GH_TOKEN: ${{ github.token }}
+          WHAT: ${{ inputs.what }}
           SPLIT: ${{ inputs.split }}
           RUNS: ${{ inputs.runs }}
         run: |
           for run in $RUNS; do
             gh run download "$run" --pattern "replies-*" --dir "/tmp/replies/$run"
           done
-          python scripts/join_replies.py "$SPLIT" /tmp/replies
+          case "$WHAT" in
+            answers) python scripts/join_replies.py "$SPLIT" /tmp/replies ;;
+            source) python scripts/collect_source_check.py --split "$SPLIT" --join /tmp/replies ;;
+            planted)
+              [[ "$SPLIT" = test ]] && half=closed || half=build
+              python scripts/collect_planted.py --half "$half" --join /tmp/replies ;;
+          esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/real/*.jsonl.gz
+          shopt -s nullglob  # so a kind with no replies yet is skipped
+          git add data/real/*.jsonl.gz data/source/*.jsonl.gz data/planted/*.jsonl
           if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
-          git commit -m "Save the model replies for the $SPLIT half" -m "From collect runs: $RUNS"
+          git commit -m "Save the model replies for the $SPLIT half ($WHAT)" -m "From collect runs: $RUNS"
           git push

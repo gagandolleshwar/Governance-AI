@@ -25,7 +25,7 @@ PERSON_WILL_REPLY = "A person will reply here."
 
 class Desk:
     def __init__(self, history: History, policy: Policy, search: Search, writer, checker,
-                 prompt_version: int = assistant.LATEST, rng: random.Random = None):
+                 prompt_version: int = assistant.CURRENT, rng: random.Random = None):
         self.history, self.policy, self.search = history, policy, search
         self.writer, self.checker = writer, checker
         self.page_findings: Dict[str, List[Finding]] = {}  # each page is checked once, until it changes

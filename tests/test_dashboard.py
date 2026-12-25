@@ -60,7 +60,7 @@ def test_shop_pages_from_question_to_history(tmp_path, monkeypatch):
     monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:9")  # nothing runs there, so it uses the saved replies
     page = lambda name: AppTest.from_file(str(ROOT / f"dashboard/shop_{name}.py"), default_timeout=60).run()
     button = lambda app, label: next(b for b in app.button if b.label == label)
-    for name in ("ask", "review", "history"):
+    for name in ("ask", "review", "history", "watch"):
         assert not page(name).exception  # nothing has been asked yet
 
     ask = page("ask")
@@ -82,6 +82,8 @@ def test_shop_pages_from_question_to_history(tmp_path, monkeypatch):
     assert "No, they can't be combined." in ask.chat_message[1].text[0].value
     history = page("history")
     assert not history.exception and "Gagan" in str([c.value for c in history.caption])
+    seen = page("watch")
+    assert not seen.exception and [m.value for m in seen.metric[:3]] == ["1", "100%", "no data"]
 
 
 def test_every_example_question_has_saved_replies(tmp_path, monkeypatch):
