@@ -97,7 +97,11 @@ def ask_explained(model: LocalModel, source: str, question: str, answer: str) ->
 
 
 def wrong_margin(tokens: List[Dict]) -> Optional[float]:
-    """The log ratio of "wrong" to "correct" at the verdict. None when the model never got to one."""
+    return margin(tokens, "wrong", "correct")
+
+
+def margin(tokens: List[Dict], bad: str, good: str) -> Optional[float]:
+    """The log ratio of *bad* to *good* right after "Verdict:". None when the model never got to one."""
     text = ""
     for i, token in enumerate(tokens):
         text += token["token"]
@@ -107,9 +111,9 @@ def wrong_margin(tokens: List[Dict]) -> Optional[float]:
             chance = {}
             for w in nearby["top"]:
                 chance.setdefault(w["token"].strip(" *\"'.").lower(), w["logprob"])
-            if "wrong" in chance or "correct" in chance:
+            if bad in chance or good in chance:
                 least = min(chance.values())  # a missing word is at most this likely
-                return round(chance.get("wrong", least) - chance.get("correct", least), 4)
+                return round(chance.get(bad, least) - chance.get(good, least), 4)
     return None
 
 

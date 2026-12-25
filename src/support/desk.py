@@ -9,9 +9,9 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List
 
-from src.support import assistant, checks, model as models
+from src.support import assistant, checks, model as models, security
 from src.support.history import AlreadyDone, History
-from src.support.pages import Search, as_source, read
+from src.support.pages import Page, Search, as_source, read
 from src.support.policy import SEVERITIES, Finding, Policy
 
 WRITER, CHECKER = "qwen2.5:3b", "gemma3:4b"
@@ -28,6 +28,7 @@ class Desk:
                  prompt_version: int = assistant.LATEST, rng: random.Random = None):
         self.history, self.policy, self.search = history, policy, search
         self.writer, self.checker = writer, checker
+        self.page_findings: Dict[str, List[Finding]] = {}  # each page is checked once, until it changes
         self.prompt_version, self.rng = prompt_version, rng or random.Random()
 
     def ask(self, question: str) -> int:
@@ -35,9 +36,11 @@ class Desk:
         question = question.strip()
         if not 0 < len(question) <= LONGEST_QUESTION:
             raise ValueError(f"A question needs 1 to {LONGEST_QUESTION} characters.")
+        # The history can't forget, so a card number must not get into it.
+        question, _ = security.mask(question, only=(security.CARD, security.SSN))
         ticket = self.history.open_ticket("customer", {"question": question})
         draft, findings = self._try(ticket, "drafted", "assistant", lambda: self.write_draft(question))
-        if draft and draft["text"]:
+        if draft and draft["text"] and not findings:
             _, findings = self._try(ticket, "checked", "checks", lambda: self._check(question, draft))
         ruling = self.policy.rule_on(findings)
         self.history.add(ticket, "ruled", "policy", {
@@ -62,13 +65,26 @@ class Desk:
         pages = self.search.find(question)
         if not pages:
             return {"text": "", "pages": []}, [Finding("no_page", "No help page fits this question.")]
+        findings = [f for page in pages for f in self._orders_in(page)]
+        if findings:
+            return {"text": "", "pages": [p.name for p in pages]}, findings
         reply = assistant.draft(self.writer, question, pages, self.prompt_version)
         data = {**reply, "pages": [p.name for p in pages], "model": self.writer.name,
                 "model_version": self.writer.version(), "prompt_version": self.prompt_version,
                 "saved": self.writer.saved}
         if not reply["text"]:
             return data, [Finding("no_page", "The assistant did not find an answer in the help pages.")]
-        return data, []
+        data["text"], findings = checks.private_data(
+            self.checker, reply["text"], self.policy.public, self.policy.private_above)
+        return data, findings
+
+    def _orders_in(self, page: Page) -> List[Finding]:
+        if page.text not in self.page_findings:
+            found = checks.orders_in(self.checker, page, self.policy.order_above)
+            if any(f.kind == "check_failed" for f in found):
+                return found  # try again next time
+            self.page_findings[page.text] = found
+        return self.page_findings[page.text]
 
     def _check(self, question: str, draft: Dict):
         source = as_source([p for p in self.search.pages if p.name in draft["pages"]])
@@ -90,6 +106,8 @@ class Desk:
             raise ValueError("A correction needs the corrected answer.")
         if decision == "approve" and not now["draft"]:
             raise ValueError("There is no draft to approve. Write the answer, or reject the question.")
+        if decision == "approve" and now["action"] == "block":
+            raise ValueError("A blocked draft can't be approved. Write the answer, or reject the question.")
         severity = severity or now["severity"]
         if severity not in SEVERITIES:
             raise ValueError(f"Severity is one of {', '.join(SEVERITIES)}.")

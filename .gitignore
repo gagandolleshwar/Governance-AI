@@ -31,3 +31,4 @@ data/source/parts/
 
 # The shop workflow: whatever people ask while trying it
 data/shop.db*
+data/planted/parts/

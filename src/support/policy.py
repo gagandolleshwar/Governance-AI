@@ -34,6 +34,9 @@ class Policy:
         self.version: int = raw["version"]
         self.random_checks = float(raw["random_checks"])
         self.unsupported_above = float(raw["unsupported_above"])
+        self.private_above = float(raw["private_above"])
+        self.order_above = float(raw["order_above"])
+        self.public = tuple(contact.lower() for contact in raw["public_contacts"])
         self.rules = {}
         for rule in raw["rules"]:
             if rule["action"] not in ACTIONS or rule["severity"] not in SEVERITIES:

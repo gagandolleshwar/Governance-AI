@@ -42,7 +42,7 @@ with wait_tab:
         what = {"block": "Blocked", "hold": "Held", "send": "Already sent, picked at random"}[t["action"]]
         st.subheader(f"{what} · {t['severity']} severity" if t["action"] != "send" else what)
         if t["action"] == "block":
-            st.warning("This draft may hold private data. Don't copy it anywhere.")
+            st.warning("This draft may hold private data, so it can't be approved. Write a new answer, or reject it.")
         st.caption(f"Question {t['ticket']}, asked {shop.clock(t['asked_at'])}")
         left, right = st.columns(2)
         with left:
@@ -70,7 +70,7 @@ with wait_tab:
         b.selectbox("Cause", CAUSES, index=None, placeholder="Choose one", key=f"cause-{n}")
         c.text_input("Note (optional)", key=f"note-{n}")
         for column, (label, decision, off) in zip(st.columns(3), [
-                ("Approve the draft", "approve", not t["draft"]), ("Send the correction", "correct", False),
+                ("Approve the draft", "approve", not t["draft"] or t["action"] == "block"), ("Send the correction", "correct", False),
                 ("Reject", "reject", False)]):
             column.button(label, on_click=decide, args=(n, decision), disabled=off, width="stretch")
 

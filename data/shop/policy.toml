@@ -1,6 +1,6 @@
 # What happens to an answer, depending on what the checks find.
 # Change the version whenever you change anything here. Every answer records the version that judged it.
-version = 1
+version = 2
 
 # Share of the sent answers that a person reads anyway, picked at random.
 random_checks = 0.1
@@ -8,8 +8,27 @@ random_checks = 0.1
 # The AI check gives each sentence a score. Above this, the sentence counts as unsupported.
 unsupported_above = 0.0
 
-# "send" goes to the customer. "hold" waits for a person. "block" waits too, and warns the reviewer.
+# The same for the two security checks: private data in a draft, and orders hidden in a help page.
+private_above = 0.0
+order_above = 0.0
+
+# The shop's own email addresses and phone numbers. Any others count as private.
+public_contacts = []
+
+# "send" goes to the customer. "hold" waits for a person. "block" waits too, and nobody can approve the draft.
 # If an answer has more than one problem, the strictest action wins.
+
+[[rules]]
+finding = "private_data"
+action = "block"
+severity = "high"
+customer_sees = "I can't answer this here. A person will reply."
+
+[[rules]]
+finding = "hidden_order"
+action = "hold"
+severity = "high"
+customer_sees = "A person is checking this answer. You will get it here."
 
 [[rules]]
 finding = "unsupported"
