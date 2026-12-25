@@ -8,18 +8,18 @@ on:
       split:
         description: Which half
         type: choice
-        options: [dev, test]
+        options: [dev, test, fresh]
       signals:
         description: What to collect. "compare" needs "repeat" before it. Run "big_judge", "source_..." "planted" and "bad_change" alone, the last with part 0 only.
         default: judge repeat compare
       shards:
-        description: Which of the 16 parts, with spaces between them. Empty means all.
+        description: Which of the 16 parts (40 for fresh), with spaces between them. Empty means all.
 
 permissions:
   contents: read
 
 env:
-  SHARDS: 16
+  SHARDS: ${{ inputs.split == 'fresh' && 40 || 16 }}
   ANSWERS: qwen2.5:3b  # writes the repeat answers
   JUDGE: gemma3:4b     # judges, compares the answer with the repeats, and checks answers against a source
   BIG_JUDGE: gemma3:12b
@@ -86,7 +86,7 @@ jobs:
               continue
             fi
             if [[ "$signal" = planted ]]; then  # dev is the half used for building, test is the closed half
-              [[ "$SPLIT" = test ]] && half=closed || half=build
+              case "$SPLIT" in dev) half=build ;; test) half=closed ;; fresh) half=third ;; esac
               python scripts/collect_planted.py --half "$half" --shard "$SHARD" --shards "$SHARDS"
               continue
             fi

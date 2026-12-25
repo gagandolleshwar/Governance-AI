@@ -24,6 +24,7 @@ from src.triage.local_model import LocalModel
 PARTS = Path("data/source/parts")
 WAYS = {"whole": source_check.ask_whole, "sentences": source_check.ask_sentences,
         "explained": source_check.ask_explained}
+NEEDED = {"dev": list(WAYS), "test": list(WAYS), "fresh": ["explained"]}
 
 
 def read(path: Path) -> list:
@@ -68,13 +69,14 @@ def join(split: str, folder: str) -> None:
             found.setdefault(r["row"], {}).update(r)
     df = ragtruth.load()
     wanted = df.index[df.split == split]
-    missing = [row for row in wanted if not set(WAYS) <= set(found.get(row, {}))]
+    missing = [row for row in wanted if not set(NEEDED[split]) <= set(found.get(row, {}))]
     if missing:
         raise SystemExit(f"{len(missing)} answers miss a reply. Finish collecting first.")
     lines = []
     for row in wanted:
         r = dict(found[row])
-        r["sentences"] = [s["first_word"] for s in r["sentences"]]
+        if "sentences" in r:
+            r["sentences"] = [s["first_word"] for s in r["sentences"]]
         r["explained"] = [s["wrong"] for s in r["explained"]]
         lines.append(json.dumps(r, ensure_ascii=False) + "\n")
     out = f"data/source/replies_{split}.jsonl.gz"
@@ -85,7 +87,7 @@ def join(split: str, folder: str) -> None:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--split", choices=["dev", "test"], default="dev")
+    p.add_argument("--split", choices=list(NEEDED), default="dev")
     p.add_argument("--ways", nargs="+", choices=WAYS, default=list(WAYS))
     p.add_argument("--model", default="gemma3:4b")
     p.add_argument("--url", default="http://127.0.0.1:11434", help="where Ollama runs")

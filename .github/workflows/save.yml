@@ -10,7 +10,7 @@ on:
         options: [answers, source, planted, bad_change]
       split:
         type: choice
-        options: [dev, test]
+        options: [dev, test, fresh]
       runs:
         description: Ids of the collect runs, with spaces between them
 
@@ -44,7 +44,7 @@ jobs:
             answers) python scripts/join_replies.py "$SPLIT" /tmp/replies ;;
             source) python scripts/collect_source_check.py --split "$SPLIT" --join /tmp/replies ;;
             planted)
-              [[ "$SPLIT" = test ]] && half=closed || half=build
+              case "$SPLIT" in dev) half=build ;; test) half=closed ;; fresh) half=third ;; esac
               python scripts/collect_planted.py --half "$half" --join /tmp/replies ;;
             bad_change) cp "$(find /tmp/replies -name bad_change.jsonl | head -1)" data/planted/ ;;
           esac

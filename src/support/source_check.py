@@ -77,6 +77,23 @@ def sentences(answer: str) -> List[str]:
     return out
 
 
+# Fitted by run_combined.py on the 1,500 RAGTruth answers that had already been scored.
+WEIGHTS = {"missing_words": 0.0908, "new_numbers": 1.1694, "worst": 0.0400, "flagged": 0.1209}
+START = -3.5227
+
+
+def combined(source: str, question: str, answer: str, wrong: List[Optional[float]]) -> float:
+    """One score from the word count, the number check and the AI check. Higher means less support.
+
+    *wrong* has the AI check's score for each sentence. A sentence without a verdict counts as neither: 0.
+    """
+    wrong = [w or 0.0 for w in wrong] or [0.0]
+    parts = {"missing_words": missing_words(source, question, answer),
+             "new_numbers": new_numbers(source, question, answer),
+             "worst": max(wrong), "flagged": sum(w > 0 for w in wrong)}
+    return START + sum(WEIGHTS[name] * value for name, value in parts.items())
+
+
 def ask_whole(model: LocalModel, source: str, question: str, answer: str) -> List[Dict]:
     return model.first_word(WHOLE.format(source=source, question=question, answer=answer))
 

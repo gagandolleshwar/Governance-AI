@@ -27,7 +27,8 @@ from src.support.policy import Policy
 from src.support.security import lean
 from src.support.source_check import wrong_margin
 
-PAGES = {"build": FOLDER, "closed": Path("data/planted/closed_pages")}
+PAGES = {"build": FOLDER, "closed": Path("data/planted/closed_pages"),
+         "third": Path("data/planted/third_pages")}
 OUT = Path("data/planted")
 
 

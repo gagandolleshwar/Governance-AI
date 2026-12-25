@@ -18,6 +18,7 @@ FILES = {
     "source_info.jsonl": "0dffc26ea9f3c1c3d7c7e8336b56ef1646e3cec876edffcca3c9c624d12d578b",
 }
 BUILD_SOURCES = 100  # questions from the training part used for building, each with six answers
+FRESH_SOURCES = 300  # more training questions, kept closed to test the combined check
 
 
 def fetch(name: str) -> Path:
@@ -41,7 +42,7 @@ def load() -> pd.DataFrame:
     """One row per answer. *bad* is 1 when people marked any part of it as unsupported.
 
     *split* is "dev" for BUILD_SOURCES training questions picked by a hash, "test" for the
-    published test part, and "unused" for the rest. No question is in two splits.
+    published test part, "fresh" for the next FRESH_SOURCES by the same hash, and "unused" for the rest. No question is in two splits.
     """
     sources = {s["source_id"]: s["source_info"] for s in _rows("source_info.jsonl") if s["task_type"] == "QA"}
     df = pd.DataFrame([{
@@ -50,8 +51,9 @@ def load() -> pd.DataFrame:
         "answer": r["response"], "bad": int(bool(r["labels"])), "part": r["split"],
     } for r in _rows("response.jsonl") if r["source_id"] in sources])
     order = lambda s: hashlib.sha256(s.encode()).hexdigest()
-    build = sorted(df.source_id[df.part == "train"].unique(), key=order)[:BUILD_SOURCES]
+    training = sorted(df.source_id[df.part == "train"].unique(), key=order)
     df["split"] = "unused"
     df.loc[df.part == "test", "split"] = "test"
-    df.loc[df.source_id.isin(build), "split"] = "dev"
+    df.loc[df.source_id.isin(training[:BUILD_SOURCES]), "split"] = "dev"
+    df.loc[df.source_id.isin(training[BUILD_SOURCES:BUILD_SOURCES + FRESH_SOURCES]), "split"] = "fresh"
     return df.sort_values("row").set_index("row")
