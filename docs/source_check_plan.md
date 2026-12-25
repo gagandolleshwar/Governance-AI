@@ -27,3 +27,18 @@ Written on December 25, 2026, before any score was made on the test answers.
 The final setup is 10.4 points behind the baseline, with an interval from 17.2 to 3.6 points behind. **So I expect it to fail the test.** I still run it, because the rule was fixed in the design and the result should be public either way.
 
 **If it fails.** The design says to use the count of missing words and a number check in the shop workflow, and to say that the AI check did not help. The building half of the [planted problems](planted_plan.md) says that this swap would be a problem there. That choice is written down here before the closed planted cases are run.
+
+## Result
+
+The test half was scored once, on December 25, 2026. **The AI check failed the rule.**
+
+| Test half, reading 20% | Bad answers found |
+|---|---:|
+| Words missing from the source | 52.5% |
+| AI check, explains first (final setup) | 40.6% |
+| AI check, whole answer at once | 30.6% |
+| AI check, yes or no for each sentence | 23.8% |
+
+The final setup is 11.8 points behind the word count, with an interval from 20.0 to 2.4 points behind. It also takes about 101 seconds per answer on a machine with no GPU. The word count takes no time.
+
+Two of the 16 machines for the simpler AI checks crashed at the start, before they saved anything. Those two parts were run again. No part was scored before all of them were there.

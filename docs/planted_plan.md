@@ -33,3 +33,12 @@ The pass marks come from the design, which was approved before any code was writ
 These numbers are too kind, because the checks were changed until they worked on these cases.
 
 **Limits.** Planted problems are easier than real ones. Thirty cases give only a rough number. The same author wrote the checks, the pages and the cases.
+
+## Added before the closed half was run
+
+The source check failed its test on real answers. On the building half of these cases it works well, and the fallback does not: the word count stops only part of the wrong facts, or holds too many good answers. The two tests differ. The real answers are long and mostly add things that the source never said. The planted ones are one or two sentences and mostly say the opposite of a page with the page's own words, which a word count can't see.
+
+So the closed half is reported both ways, whichever check the shop ends up with:
+
+- **The frozen checks,** with the AI source check. These are run once.
+- **The fallback.** The word count takes the place of the AI source check. An answer is held if it has more than one word, or any number, that is in neither the help pages nor the question. It is worked out from the same answers.
