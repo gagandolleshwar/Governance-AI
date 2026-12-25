@@ -41,6 +41,14 @@ def test_one_bad_sentence_decides_the_score():
     assert check.worst([{"first_word": no}]) == pytest.approx(-5)
 
 
+def test_the_verdict_is_read_from_the_word_after_it():
+    word = lambda text, **top: {"token": text, "top": [{"token": k, "logprob": v} for k, v in top.items()]}
+    start = [word("The"), word(" verdict"), word(" is"), word("\nVer"), word("dict"), word(":")]
+    assert check.wrong_margin(start + [word(" "), word("wrong", wrong=-0.1, correct=-4.1)]) == pytest.approx(4)
+    assert check.wrong_margin(start + [word(" correct", **{" correct": 0.0, " the": -9.0})]) == pytest.approx(-9)
+    assert check.wrong_margin(start[:4]) is None  # it ran out of room
+
+
 def test_the_model_never_sees_the_marks(monkeypatch, tmp_path):
     import pandas as pd
     from argparse import Namespace
@@ -53,8 +61,8 @@ def test_the_model_never_sees_the_marks(monkeypatch, tmp_path):
     monkeypatch.setattr(collect, "PARTS", tmp_path)
     monkeypatch.setattr(collect.LocalModel, "first_word",
                         lambda self, prompt, top=10: seen.append(prompt) or [{"token": "No", "logprob": 0.0}])
-    args = Namespace(split="dev", shard=0, shards=1, limit=None, model="m", url="http://x")
+    args = Namespace(split="dev", shard=0, shards=1, limit=None, ways=["whole", "sentences"], model="m", url="http://x")
     collect.collect(args)
     collect.collect(args)  # finished answers are skipped
     assert len(seen) == 2 and not any("SECRET" in p or "bad" in p for p in seen)
-    assert json.loads((tmp_path / "dev_0of1.jsonl").read_text())["row"] == 7
+    assert json.loads((tmp_path / "dev_whole-sentences_0of1.jsonl").read_text())["row"] == 7

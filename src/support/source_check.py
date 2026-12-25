@@ -1,14 +1,15 @@
 """Is an answer supported by the pages it was written from?
 
-Three ways to ask, from cheap to slow. A higher score means less support:
+Four ways to ask, from cheap to slow. A higher score means less support:
 
 - missing_words and new_numbers only compare words, and ask no model.
 - ask_whole asks a local model about the whole answer.
 - ask_sentences asks it about each sentence, so one bad line can't hide in a long answer.
+- ask_explained does the same, but the model must copy the closest part of the source before it judges.
 """
 
 import re
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
@@ -26,6 +27,13 @@ SENTENCE = (
     "Source:\n{source}\n\nQuestion:\n{question}\n\nOne sentence from the answer:\n{sentence}\n\n"
     "Does this sentence contain any detail that the source does not state, or that goes against the source? "
     "Reply with one word, Yes or No."
+)
+
+EXPLAINED = (
+    "Source:\n{source}\n\nQuestion: {question}\nSentence from the reply: {sentence}\n\n"
+    "Is this sentence true to the source? First copy the closest part of the source. Then say in a few words what "
+    "is the same and what is different. End with \"Verdict: correct\" or \"Verdict: wrong\". Leaving something out "
+    "is not wrong. Changing a number, a condition or a yes to a no is wrong, and so is adding a new fact."
 )
 
 
@@ -77,6 +85,32 @@ def ask_sentences(model: LocalModel, source: str, question: str, answer: str) ->
     """One reply for each sentence, with the sentence beside it."""
     return [{"sentence": s, "first_word": model.first_word(
         SENTENCE.format(source=source, question=question, sentence=s))} for s in sentences(answer)]
+
+
+def ask_explained(model: LocalModel, source: str, question: str, answer: str) -> List[Dict]:
+    """For each sentence: the model's words, and how far it leans to "wrong" (above 0) or "correct" (below 0)."""
+    out = []
+    for sentence in sentences(answer):
+        reply = model.explain(EXPLAINED.format(source=source, question=question, sentence=sentence))
+        out.append({"sentence": sentence, "text": reply["text"], "wrong": wrong_margin(reply["tokens"])})
+    return out
+
+
+def wrong_margin(tokens: List[Dict]) -> Optional[float]:
+    """The log ratio of "wrong" to "correct" at the verdict. None when the model never got to one."""
+    text = ""
+    for i, token in enumerate(tokens):
+        text += token["token"]
+        if not re.search(r"verdict:\W*$", text.lower()):
+            continue
+        for nearby in tokens[i + 1 : i + 4]:  # a space or a star can come first
+            chance = {}
+            for w in nearby["top"]:
+                chance.setdefault(w["token"].strip(" *\"'.").lower(), w["logprob"])
+            if "wrong" in chance or "correct" in chance:
+                least = min(chance.values())  # a missing word is at most this likely
+                return round(chance.get("wrong", least) - chance.get("correct", least), 4)
+    return None
 
 
 def worst(replies: List[Dict]) -> float:

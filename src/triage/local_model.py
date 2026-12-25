@@ -37,6 +37,14 @@ class LocalModel:
         first = reply["logprobs"][0]["top_logprobs"]
         return [{"token": t["token"], "logprob": round(t["logprob"], 4)} for t in first]
 
+    def explain(self, prompt: str, max_tokens: int = 160, top: int = 10) -> Dict:
+        """The most likely reply, and for each of its tokens the likely choices with their log probability."""
+        options = {"temperature": 0, "seed": 0, "num_predict": max_tokens}
+        reply = self._chat(prompt, options, logprobs=True, top_logprobs=top)
+        return {"text": reply["message"]["content"], "tokens": [
+            {"token": t["token"], "top": [{"token": w["token"], "logprob": round(w["logprob"], 4)}
+                                          for w in t["top_logprobs"]]} for t in reply["logprobs"]]}
+
 
 def yes_margin(words: List[Dict]) -> float:
     """How far the model leans to "yes" over "no", as a log ratio. 0 means it leans neither way.

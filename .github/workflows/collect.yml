@@ -10,7 +10,7 @@ on:
         type: choice
         options: [dev, test]
       signals:
-        description: What to collect. "compare" needs "repeat" before it. Run "big_judge" and "source_check" alone.
+        description: What to collect. "compare" needs "repeat" before it. Run "big_judge" and "source_..." alone.
         default: judge repeat compare
       shards:
         description: Which of the 16 parts, with spaces between them. Empty means all.
@@ -80,8 +80,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           while read -r signal model; do
-            if [ "$signal" = source_check ]; then
-              python scripts/collect_source_check.py --model "$model" \
+            if [[ "$signal" = source_* ]]; then  # source_whole, source_sentences or source_explained
+              python scripts/collect_source_check.py --ways "${signal#source_}" --model "$model" \
                 --split "$SPLIT" --shard "$SHARD" --shards "$SHARDS"
               continue
             fi

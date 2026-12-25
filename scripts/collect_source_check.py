@@ -22,6 +22,8 @@ from src.support import ragtruth, source_check
 from src.triage.local_model import LocalModel
 
 PARTS = Path("data/source/parts")
+WAYS = {"whole": source_check.ask_whole, "sentences": source_check.ask_sentences,
+        "explained": source_check.ask_explained}
 
 
 def read(path: Path) -> list:
@@ -38,21 +40,18 @@ def collect(args) -> None:
     mine = sorted(rows.source_id.unique())[args.shard :: args.shards]
     rows = rows[rows.source_id.isin(mine)].sort_values(["source_id", "row"]).head(args.limit)
     PARTS.mkdir(parents=True, exist_ok=True)
-    out = PARTS / f"{args.split}_{args.shard}of{args.shards}.jsonl"
+    out = PARTS / f"{args.split}_{'-'.join(args.ways)}_{args.shard}of{args.shards}.jsonl"
     done = {r["row"] for r in read(out)}
     todo = [r for r in rows.itertuples(index=False) if r.row not in done]
     model, start = LocalModel(args.model, args.url), time.time()
     with out.open("a", encoding="utf-8") as f:
         for i, r in enumerate(todo, 1):
-            began = time.time()
-            whole = source_check.ask_whole(model, r.source, r.question, r.answer)
-            between = time.time()
-            each = source_check.ask_sentences(model, r.source, r.question, r.answer)
-            f.write(json.dumps({
-                "row": int(r.row), "model": args.model,
-                "whole": whole, "whole_seconds": round(between - began, 2),
-                "sentences": each, "sentences_seconds": round(time.time() - between, 2),
-            }, ensure_ascii=False) + "\n")
+            line = {"row": int(r.row), "model": args.model}
+            for way in args.ways:
+                began = time.time()
+                line[way] = WAYS[way](model, r.source, r.question, r.answer)
+                line[f"{way}_seconds"] = round(time.time() - began, 2)
+            f.write(json.dumps(line, ensure_ascii=False) + "\n")
             f.flush()
             if i % 10 == 0 or i == len(todo):
                 print(f"{i} of {len(todo)}, {(time.time() - start) / i:.1f}s each", flush=True)
@@ -61,18 +60,22 @@ def collect(args) -> None:
 def join(split: str, folder: str) -> None:
     """Puts the parts from every machine into data/source/replies_<split>.jsonl.gz, without the sentences' text.
 
-    The answers are not in this repo, so the sentence is left out and its place in the answer is kept.
+    The answers and their sources are not in this repo, so the text is left out and only the scores are kept.
     """
-    found = {r["row"]: r for path in sorted(Path(folder).rglob(f"{split}_*.jsonl")) for r in read(path)}
+    found = {}
+    for path in sorted(Path(folder).rglob(f"{split}_*.jsonl")):
+        for r in read(path):
+            found.setdefault(r["row"], {}).update(r)
     df = ragtruth.load()
     wanted = df.index[df.split == split]
-    missing = [row for row in wanted if row not in found]
+    missing = [row for row in wanted if not set(WAYS) <= set(found.get(row, {}))]
     if missing:
-        raise SystemExit(f"{len(missing)} answers have no reply. Finish collecting first.")
+        raise SystemExit(f"{len(missing)} answers miss a reply. Finish collecting first.")
     lines = []
     for row in wanted:
         r = dict(found[row])
         r["sentences"] = [s["first_word"] for s in r["sentences"]]
+        r["explained"] = [s["wrong"] for s in r["explained"]]
         lines.append(json.dumps(r, ensure_ascii=False) + "\n")
     out = f"data/source/replies_{split}.jsonl.gz"
     with open(out, "wb") as f, gzip.GzipFile(filename="", fileobj=f, mode="wb", mtime=0) as z:
@@ -83,6 +86,7 @@ def join(split: str, folder: str) -> None:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--split", choices=["dev", "test"], default="dev")
+    p.add_argument("--ways", nargs="+", choices=WAYS, default=list(WAYS))
     p.add_argument("--model", default="gemma3:4b")
     p.add_argument("--url", default="http://127.0.0.1:11434", help="where Ollama runs")
     p.add_argument("--shard", type=int, default=0, help="which part to do, counting from 0")
