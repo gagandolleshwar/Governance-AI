@@ -28,6 +28,11 @@ services:
     command: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.headless true
     ports: ["127.0.0.1:8501:8501"]
     volumes: ["log:/log"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
     depends_on:
       api:
         condition: service_healthy

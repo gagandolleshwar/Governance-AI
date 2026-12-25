@@ -9,7 +9,7 @@ def client(tmp_path_factory):
         patch.setenv("SHOP_DB", str(tmp_path_factory.mktemp("shop") / "shop.db"))
         patch.setenv("OLLAMA_URL", "http://127.0.0.1:9")  # nothing runs there, so it uses the saved replies
         from api.app import app
-        with TestClient(app) as client:
+        with TestClient(app, base_url="http://localhost") as client:
             yield client
 
 
@@ -77,3 +77,7 @@ def test_unknown_questions_are_not_found(client):
     assert client.get("/questions/999").status_code == 404
     assert client.get("/history/999").status_code == 404
     assert client.post("/reviews/999", json={"reviewer": "G", "decision": "reject"}).status_code == 404
+
+
+def test_other_host_names_are_refused(client):
+    assert client.get("/queue", headers={"Host": "evil.example"}).status_code == 400

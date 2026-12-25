@@ -44,6 +44,6 @@ jobs:
           curl -sf localhost:8000/ask -H "Content-Type: application/json" \
             -d '{"question": "Can I use two discount codes?"}' | grep '"waiting"'
           curl -sf localhost:8000/reviews | grep "discount code"
-          curl -sf --retry 10 --retry-connrefused --retry-delay 2 localhost:8501/_stcore/health
+          curl -sf localhost:8501/_stcore/health
       - if: failure()
         run: docker compose logs
