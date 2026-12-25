@@ -1,0 +1,30 @@
+# What happens to an answer, depending on what the checks find.
+# Change the version whenever you change anything here. Every answer records the version that judged it.
+version = 1
+
+# Share of the sent answers that a person reads anyway, picked at random.
+random_checks = 0.1
+
+# The AI check gives each sentence a score. Above this, the sentence counts as unsupported.
+unsupported_above = 0.0
+
+# "send" goes to the customer. "hold" waits for a person. "block" waits too, and warns the reviewer.
+# If an answer has more than one problem, the strictest action wins.
+
+[[rules]]
+finding = "unsupported"
+action = "hold"
+severity = "medium"
+customer_sees = "A person is checking this answer. You will get it here."
+
+[[rules]]
+finding = "no_page"
+action = "hold"
+severity = "low"
+customer_sees = "I could not find this in our help pages. A person will reply here."
+
+[[rules]]
+finding = "check_failed"
+action = "hold"
+severity = "medium"
+customer_sees = "A person is checking this answer. You will get it here."

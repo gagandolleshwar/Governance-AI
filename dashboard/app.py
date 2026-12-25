@@ -1,11 +1,18 @@
-"""Both pages of the dashboard in one place.
+"""All pages of the dashboard in one place.
 
     streamlit run dashboard/app.py
 """
 
 import streamlit as st
 
-st.navigation([
-    st.Page("study.py", title="Model study", default=True),
-    st.Page("review_queue.py", title="Review queue"),
-]).run()
+st.navigation({
+    "Shop workflow": [
+        st.Page("shop_ask.py", title="Ask", default=True),
+        st.Page("shop_review.py", title="Review"),
+        st.Page("shop_history.py", title="History"),
+    ],
+    "Earlier study": [
+        st.Page("study.py", title="Model study"),
+        st.Page("review_queue.py", title="Review queue"),
+    ],
+}).run()

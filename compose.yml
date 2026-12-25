@@ -3,8 +3,16 @@
 #   Pages: http://localhost:8501
 #
 # There is no login, so both are open only to this machine.
+#
+# If Ollama runs on this machine with both models, the shop assistant uses it. If not, it uses saved replies.
+x-model: &model
+  environment:
+    OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+
 services:
   api:
+    <<: *model
     build: .
     image: governance-ai
     ports: ["127.0.0.1:8000:8000"]
@@ -15,6 +23,7 @@ services:
       timeout: 3s
       retries: 30
   pages:
+    <<: *model
     image: governance-ai
     command: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.headless true
     ports: ["127.0.0.1:8501:8501"]

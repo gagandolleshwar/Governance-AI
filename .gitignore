@@ -28,3 +28,6 @@ data/review.db*
 # Downloaded answers and unjoined replies for the source check
 data/source/raw/
 data/source/parts/
+
+# The shop workflow: whatever people ask while trying it
+data/shop.db*

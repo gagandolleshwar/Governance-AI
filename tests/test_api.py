@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 def client(tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("REVIEW_DB", str(tmp_path_factory.mktemp("db") / "review.db"))
+        patch.setenv("SHOP_DB", str(tmp_path_factory.mktemp("shop") / "shop.db"))
+        patch.setenv("OLLAMA_URL", "http://127.0.0.1:9")  # nothing runs there, so it uses the saved replies
         from api.app import app
         with TestClient(app) as client:
             yield client
@@ -47,3 +49,31 @@ def test_half_an_emoji_does_not_break_it(client):
     reply = client.post("/answers", content=body, headers={"Content-Type": "application/json"})
     assert reply.status_code == 201
     assert "Hello ?" in [a["response"] for a in client.get("/queue", params={"share": 1}).json()]
+
+
+def test_a_held_draft_stays_away_from_the_customer_until_a_person_decides(client):
+    seen = client.post("/ask", json={"question": "Can I use two discount codes?"}).json()
+    assert seen["status"] == "waiting"
+    waiting = client.get("/reviews").json()[0]
+    assert waiting["ticket"] == seen["id"] and waiting["draft"]
+    look = lambda: client.get(f"/questions/{seen['id']}")
+    assert waiting["draft"] not in look().text
+
+    body = {"reviewer": "Gagan", "decision": "correct", "text": "No, discount codes cannot be combined."}
+    assert client.post(f"/reviews/{seen['id']}", json={**body, "text": " "}).status_code == 422
+    assert client.post(f"/reviews/{seen['id']}", json=body).json()["text"] == body["text"]
+    assert client.post(f"/reviews/{seen['id']}", json={**body, "reviewer": "Sam"}).status_code == 409
+    assert look().json() == {"id": seen["id"], "status": "answered", "text": body["text"], "note": ""}
+    assert [x["step"] for x in client.get(f"/history/{seen['id']}").json()] == [
+        "asked", "drafted", "checked", "ruled", "reviewed"]
+
+
+@pytest.mark.parametrize("question", ["", "   ", "a" * 501])
+def test_empty_or_huge_questions_are_refused(client, question):
+    assert client.post("/ask", json={"question": question}).status_code == 422
+
+
+def test_unknown_questions_are_not_found(client):
+    assert client.get("/questions/999").status_code == 404
+    assert client.get("/history/999").status_code == 404
+    assert client.post("/reviews/999", json={"reviewer": "G", "decision": "reject"}).status_code == 404
