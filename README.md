@@ -53,7 +53,7 @@ I planted problems and counted how many the workflow stopped. Half of the 400 ca
 Read these numbers with care:
 
 - Planted problems are easier than real ones, and 30 cases give only a rough number.
-- Claude wrote the checks, the help pages and the cases, so they may share the same blind spots.
+- The checks, the help pages and the cases all come from the same author, so they may share the same blind spots.
 - My first version of the security checks held 55 of 80 good answers by mistake on the building half. I found that only because I also counted good answers.
 
 ### Can a local model check answers against their source?
