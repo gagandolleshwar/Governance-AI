@@ -6,6 +6,8 @@ Four ways to ask, from cheap to slow. A higher score means less support:
 - ask_whole asks a local model about the whole answer.
 - ask_sentences asks it about each sentence, so one bad line can't hide in a long answer.
 - ask_explained does the same, but the model must copy the closest part of the source before it judges.
+
+The shop uses combined, one score from missing_words, new_numbers and ask_explained.
 """
 
 import re
@@ -49,14 +51,20 @@ def numbers(text: str) -> List[str]:
     return [n.replace(",", "") for n in re.findall(r"\d+(?:,\d{3})*(?:\.\d+)?", text)]
 
 
+def missing(find, source: str, question: str, answer: str) -> List[str]:
+    """What *find* (words or numbers) gets from the answer, but not from the source or the question."""
+    known = set(find(source)) | set(find(question))
+    return [x for x in dict.fromkeys(find(answer)) if x not in known]
+
+
 def missing_words(source: str, question: str, answer: str) -> int:
     """How many different words the answer uses that are in neither the source nor the question."""
-    return len(set(words(answer)) - set(words(source)) - set(words(question)))
+    return len(missing(words, source, question, answer))
 
 
 def new_numbers(source: str, question: str, answer: str) -> int:
     """How many different numbers the answer gives that are in neither the source nor the question."""
-    return len(set(numbers(answer)) - set(numbers(source)) - set(numbers(question)))
+    return len(missing(numbers, source, question, answer))
 
 
 def sentences(answer: str) -> List[str]:

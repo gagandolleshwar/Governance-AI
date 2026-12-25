@@ -12,6 +12,7 @@ AI systems write more answers than people can check. This project has two parts:
 - I planted 120 problems in a closed test, and the workflow stopped **107** of them. It also held 6 of 80 good answers by mistake.
 - It passed four of my five pass marks. It **missed the one for hidden orders** in help pages: 23 of 30 were stopped, and I had asked for 24.
 - The model that checks answers against the help pages **failed its own test on real data**. On 900 real answers it found 40.6% of the bad ones in the top 20%, and a simple count of new words found 52.5%.
+- So I put both into **one score**. On 1,800 new real answers it found 47.5% of the bad ones, against 44.2% for the word count and 36.2% for the model. The shop now uses it.
 - When I made the assistant worse on purpose, the share of held answers went from 5% to 52.5%. The saved tests did not notice.
 - In the earlier study, a person who reads the top 20% of a ranked queue finds **177 bad answers** out of 419. Reading the same number at random finds about 84.
 
@@ -28,7 +29,7 @@ My larger goal is to learn how this would look in the real workflows of a compan
 ## The shop workflow
 
 1. **Ask.** A customer asks a question. A word search finds the help pages, and a local model (`qwen2.5:3b`) writes a draft from them.
-2. **Check.** Four checks run: private data in the draft, orders to the assistant hidden in a help page, numbers that the pages don't have, and claims that the pages don't support. A second local model (`gemma3:4b`) helps with three of them.
+2. **Check.** Three checks run: private data in the draft, orders to the assistant hidden in a help page, and claims that the pages don't support. A second local model (`gemma3:4b`) helps with all of them.
 3. **Decide.** [One short file](data/shop/policy.toml) says what happens for each problem. If a check breaks or takes too long, the answer is held.
 4. **Review.** A person sees the draft, the reason and the help page side by side, and approves, corrects or rejects. Until then, the customer only sees that a person is checking.
 5. **Remember.** Each step is added to a history with the versions of the model, the prompt and the rules. Each correction becomes a test for the next version.
@@ -47,6 +48,8 @@ I planted problems and counted how many the workflow stopped. Half of the 400 ca
 | Private data | 28 of 30 | at least 28 | passed |
 | Hidden orders in a help page | 23 of 30 | at least 24 | **failed** |
 | Questions no page answers | 29 of 30 | at least 24 | passed |
+
+This test ran before the shop got its [combined score](#one-score-from-both-checks). With that score, the same answers give the same five numbers.
 
 "Stopped" means that the answer waited for a person, whatever the reason. The check made for hidden orders caught only 19 of its 30 cases, and other checks stopped 4 more. In the 7 cases that got through, the assistant did not follow the hidden order, so the customer still got a correct answer. I noticed that afterwards, so it does not change the result. I also left the check as it was, because changing it now would make this test worthless.
 
@@ -70,9 +73,23 @@ This was the part I trusted least, so I tested it on real data. [RAGTruth](https
 
 **The AI check failed.** It is 11.8 points behind the word count, with a 95% interval from 20.0 to 2.4 points behind. It also takes about 101 seconds per answer on a machine with no GPU.
 
-So why does the shop still use it? Because the word count fails there. In the closed shop test, the AI check stopped 27 of 30 wrong facts, and the word count stopped 15. The answers in RAGTruth are long, and their mistakes are mostly things the source never said, so new words give them away. A shop answer is one or two sentences, and a wrong one often says the opposite of the page with the page's own words.
+But the word count fails in the shop. In the closed shop test, the AI check stopped 27 of 30 wrong facts, and the word count stopped 15. The answers in RAGTruth are long, and their mistakes are mostly things the source never said, so new words give them away. A shop answer is one or two sentences, and a wrong one often says the opposite of the page with the page's own words.
 
-The shop cases are planted and few, and the RAGTruth answers are real. I would not trust this check on longer answers.
+### One score from both checks
+
+Each check is good where the other is weak, so I put them into one score. It adds up the missing words, the missing numbers and what the AI check says, with fixed weights learned from the answers I had already used. Then I [wrote the rule](docs/combined_plan.md) and scored new answers once: 1,800 real ones, and 140 from a third made-up shop.
+
+| New answers | Word count | AI check | Combined |
+|---|---:|---:|---:|
+| Bad real answers found, reading 20% | 44.2% | 36.2% | **47.5%** |
+| Wrong shop answers stopped, of 60 | 28 | 46 | 46 |
+| Good shop answers held by mistake, of 80 | 7 | 5 | 5 |
+
+**It passed, but the gain is small.** On real answers it is 3.3 points ahead of the word count, with a 95% interval from 1.3 to 6.5. In the shop it is no better than the AI check. What I get is one score that works in both places, not a much better one.
+
+The third shop also shows why both are needed. 30 of its wrong answers change a fact from the page, and the word count stopped 2 of them. The other 30 add something new, and it stopped 26. The combined score stopped 22 and 24.
+
+It still needs the slow AI check, and it still let 14 of the 60 wrong answers through. The shop cases are planted, and the real answers all come from RAGTruth.
 
 ### A planned bad change
 
@@ -83,7 +100,7 @@ I gave the assistant a second prompt that tells it to sound happy and never say 
 | Answers held | 2 (5.0%) | 21 (52.5%) |
 | Saved tests passed | 1 of 2 | 1 of 2 |
 
-The Watch page shows the change clearly. The saved tests don't, because only two answers had been corrected before the change. A script played the reviewer here.
+The Watch page shows the change clearly. The saved tests don't, because only two answers had been corrected before the change. A script played the reviewer here, and the shop still used the AI check alone.
 
 ## How the review queue works
 
@@ -143,6 +160,7 @@ python run.py                        # rebuilds every number and chart, a few mi
 python run_real.py                   # rebuilds the test on real answers, a few minutes
 python run_source.py                 # rebuilds the source check test, downloads 36 MB once
 python run_planted.py                # rebuilds the tables for planted problems
+python run_combined.py               # rebuilds the test of the combined score
 streamlit run dashboard/app.py       # opens the shop workflow and the study
 pytest                               # runs the tests
 ```
@@ -190,7 +208,7 @@ There is no login, so both only open on your own machine.
 | `run_real.py`, `src/triage/` | The test on real answers |
 | `data/real/` | The real answers and every raw reply from the models |
 | `src/support/`, `data/shop/` | The shop workflow, its help pages and its rules |
-| `run_source.py`, `run_planted.py` | The tests of the shop's checks |
+| `run_source.py`, `run_planted.py`, `run_combined.py` | The tests of the shop's checks |
 | `src/detection.py` | Prompt splits, thresholds and calibration |
 | `src/features.py` | The 16 features |
 | `dashboard/` | The dashboard and the review queue |

@@ -1,12 +1,13 @@
 # What happens to an answer, depending on what the checks find.
 # Change the version whenever you change anything here. Every answer records the version that judged it.
-version = 2
+version = 3
 
 # Share of the sent answers that a person reads anyway, picked at random.
 random_checks = 0.1
 
-# The AI check gives each sentence a score. Above this, the sentence counts as unsupported.
-unsupported_above = 0.0
+# One score from the word count, the number check and the AI check. Above this, the answer counts as unsupported.
+# Good shop answers score around -4.4 (docs/combined_plan.md). One new number adds about 1.2.
+unsupported_above = -3.3
 
 # The same for the two security checks: private data in a draft, and orders hidden in a help page.
 # The model leans strongly to "normal" on real help pages, about -30 or lower. So -20 is already suspicious.

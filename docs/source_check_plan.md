@@ -42,3 +42,5 @@ The test half was scored once, on December 25, 2026. **The AI check failed the r
 The final setup is 11.8 points behind the word count, with an interval from 20.0 to 2.4 points behind. It also takes about 101 seconds per answer on a machine with no GPU. The word count takes no time.
 
 Two of the 16 machines for the simpler AI checks crashed at the start, before they saved anything. Those two parts were run again. No part was scored before all of them were there.
+
+Later the same day, the two checks were put into one score. Its test is in [combined_plan.md](combined_plan.md).

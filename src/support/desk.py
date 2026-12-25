@@ -88,10 +88,10 @@ class Desk:
 
     def _check(self, question: str, draft: Dict):
         source = as_source([p for p in self.search.pages if p.name in draft["pages"]])
-        findings = checks.new_numbers(source, question, draft["text"])
-        findings += checks.supported(self.checker, source, question, draft["text"], self.policy.unsupported_above)
+        score, findings = checks.supported(
+            self.checker, source, question, draft["text"], self.policy.unsupported_above)
         return {"model": self.checker.name, "model_version": self.checker.version(),
-                "saved": self.checker.saved}, findings
+                "saved": self.checker.saved, "support_score": round(score, 3)}, findings
 
     def decide(self, ticket: int, reviewer: str, decision: str, text: str = "", severity: str = None,
                cause: str = "", note: str = "") -> None:

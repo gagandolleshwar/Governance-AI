@@ -20,6 +20,9 @@ def test_a_changed_number_is_found_and_a_comma_is_not_a_change():
 
 
 def test_list_markers_are_not_numbers():
+    assert check.combined(SOURCE, ASK, "You have 90 days.", [-10.0]) > check.combined(
+        SOURCE, ASK, "You have 30 days.", [-10.0])
+    assert check.combined(SOURCE, ASK, "You have 30 days.", [None]) == check.combined(SOURCE, ASK, "You have 30 days.", [])
     assert check.new_numbers(SOURCE, ASK, "1. Pack the item.\n2. Send it.\n12) Wait.") == 0
 
 

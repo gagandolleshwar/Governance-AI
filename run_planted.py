@@ -15,6 +15,7 @@ import pandas as pd
 from scripts.collect_planted import PAGES
 from src.support import source_check, watch
 from src.support.pages import Search, as_source, read
+from src.support.policy import Policy
 
 DATA, OUT = Path("data/planted"), Path("results/planted")
 KINDS = {  # name, the finding that means the right check caught it, and the pass mark
@@ -31,13 +32,25 @@ def with_word_count(rows: pd.DataFrame, half: str) -> pd.DataFrame:
 
     It holds an answer with more than one word, or any number, that is in neither the help pages nor the question.
     """
+    return _swap(rows, half, lambda given, wrong:
+                 source_check.missing_words(*given) > 1 or source_check.new_numbers(*given) > 0)
+
+
+def with_combined(rows: pd.DataFrame, half: str) -> pd.DataFrame:
+    """The same cases with the combined score, which took the AI check's place after both halves had been run."""
+    above = Policy.read().unsupported_above
+    return _swap(rows, half, lambda given, wrong: source_check.combined(*given, wrong) > above)
+
+
+def _swap(rows: pd.DataFrame, half: str, unsupported) -> pd.DataFrame:
+    """*unsupported* gets (source, question, draft) and the AI check's scores."""
     search = Search(read(PAGES[half]))
     questions = pd.read_csv(DATA / f"{half}.csv", sep="|", keep_default_na=False).question
     rows = rows.copy()
     for i, r in rows.iterrows():
         found = [f for f in r.findings if f != "unsupported"]
         given = as_source(search.find(questions[r.case])), questions[r.case], r.draft
-        if r.draft and (source_check.missing_words(*given) > 1 or source_check.new_numbers(*given)):
+        if r.draft and unsupported(given, [score for kind, score in r.scores if kind == "wrong"]):
             found.append("unsupported")
         rows.at[i, "findings"], rows.at[i, "action"] = found, "hold" if found else "send"
     return rows
@@ -62,7 +75,8 @@ def main(halves) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for half in halves:
         rows = pd.read_json(DATA / f"replies_{half}.jsonl", lines=True)
-        for name, some in ((half, rows), (f"{half}_word_count", with_word_count(rows, half))):
+        for name, some in ((half, rows), (f"{half}_word_count", with_word_count(rows, half)),
+                           (f"{half}_combined", with_combined(rows, half))):
             result = table(some)
             result.to_csv(OUT / f"{name}.csv", index=False)
             print(f"\n{name}\n{result.to_string(index=False)}")

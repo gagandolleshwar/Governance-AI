@@ -31,3 +31,30 @@ The result is published either way. The weights, the limit and the prompts stay 
 ## Added before the new shop was run
 
 The third shop sells bikes. Two questions were reworded because the search did not find the page they are about.
+
+## Result
+
+The new answers were scored once, on December 25, 2026. **The combined score passed both parts of the rule, so the shop now uses it** (rules version 3).
+
+| Real answers, reading 20% | Bad answers found | Combined is ahead by | 95% range |
+|---|---:|---:|---|
+| Word count | 44.2% | 3.3 points | 1.3 to 6.5 |
+| AI check | 36.2% | 11.3 points | 7.7 to 15.5 |
+| Combined | 47.5% | | |
+
+558 of the 1,800 answers are bad, so even a perfect ranking would find only 64.5% of them when reading 20%.
+
+| Third shop | Word count | AI check | Combined |
+|---|---:|---:|---:|
+| Changed facts stopped, of 30 | 2 | 23 | 22 |
+| Added claims stopped, of 30 | 26 | 23 | 24 |
+| All wrong answers stopped, of 60 | 28 | 46 | 46 |
+| Good answers held by mistake, of 80 | 7 | 5 | 5 |
+
+- **The gain is on real answers only.** In the shop, the combined score ties with the AI check.
+- **The gain is smaller than expected.** The old answers suggested 4.7 points over the word count.
+- **The AI check also did worse here** than on the first two shops, where it stopped 56 of 60 wrong answers.
+
+One of the 40 machines for the real answers failed at the start. Its part was run again before anything was scored.
+
+After this, I put the score in place of the AI check on the 400 older planted cases. The numbers stay the same in all five rows of both halves (`results/planted/build_combined.csv` and `closed_combined.csv`). Those cases had been seen, so this is a check of the change and not a new test.

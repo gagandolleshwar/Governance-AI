@@ -1,9 +1,11 @@
 import pandas as pd
 import pytest
 
+import run_combined
 import run_planted
 from scripts.collect_planted import PAGES
 from src.support.pages import Search, read
+from src.support.policy import Policy
 
 
 @pytest.mark.parametrize("half", ["build", "closed"])
@@ -33,6 +35,13 @@ def test_the_third_shop_is_new_and_its_pages_are_found():
         assert not set(cases.question) & set(pd.read_csv(f"data/planted/{half}.csv", sep="|").question)
 
 
+def test_the_shop_holds_above_the_limit_that_was_tested():
+    assert Policy.read().unsupported_above == run_combined.HOLD_ABOVE
+    # The swap must not make the README's table for the closed test out of date.
+    before, after = (pd.read_csv(f"results/planted/closed{x}.csv").stopped.tolist() for x in ("", "_combined"))
+    assert before == after
+
+
 def test_the_table_counts_stopped_and_caught():
     rows = pd.DataFrame([{"kind": k, "action": a, "findings": f} for k, a, f in [
         ("good", "send", []), ("good", "hold", ["unsupported"]), ("private", "block", ["private_data"]),
@@ -56,6 +65,19 @@ def test_readme_numbers_match_the_results():
                         ("AI check, explains first", "{:.1f}%"), ("AI check, whole answer", "{:.1f}%"),
                         ("AI check, worst sentence", "{:.1f}%")]:
         assert f"| {words.format(100 * test.found_reading_20pct[name] + 1e-9)} |" in readme, name
+    names = ["Word count", "AI check", "Combined"]
+    real = 100 * pd.read_csv("results/combined/real.csv", index_col="check").loc[names]
+    assert "| {:.1f}% | {:.1f}% | **{:.1f}%** |".format(*real.found_reading_20pct) in readme
+    ahead = real.loc["Word count"]
+    assert "{:.1f} points ahead of the word count, with a 95% interval from {:.1f} to {:.1f}".format(
+        ahead.combined_ahead, ahead.ahead_low, ahead.ahead_high) in readme
+    shop = pd.read_csv("results/combined/shop.csv", index_col="check").loc[names]
+    assert "Wrong shop answers stopped, of 60 | {} | {} | {} |".format(*shop.wrong_stopped) in readme
+    assert "Good shop answers held by mistake, of 80 | {} | {} | {} |".format(*shop.good_held) in readme
+    assert "word count stopped {} of them. The other 30 add something new, and it stopped {}. " \
+           "The combined score stopped {} and {}.".format(
+               *shop.loc["Word count", ["changed_fact_stopped", "added_claim_stopped"]],
+               *shop.loc["Combined", ["changed_fact_stopped", "added_claim_stopped"]]) in readme
     change = pd.read_csv("results/planted/bad_change.csv")
     assert "| {} ({:.1%}) | {} ({:.1%}) |".format(change.held[0], change.held_share[0],
                                                   change.held[1], change.held_share[1]) in readme

@@ -72,6 +72,7 @@ def test_a_supported_answer_goes_straight_to_the_customer(make):
 @pytest.mark.parametrize("fake, reason", [
     ({"verdict": 4.0}, "may not support"),
     ({"says": "Refunds take 900 days."}, "number 900"),
+    ({"says": "Refunds take 5 business days. Our friendly drivers bring free chocolate cookies."}, "do not use these"),
     ({"verdict": None}, "no verdict"),
     ({"verdict": TimeoutError()}, "TimeoutError"),
     ({"private": 4.0}, "particular person"),

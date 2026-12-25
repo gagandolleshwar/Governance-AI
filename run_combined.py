@@ -27,7 +27,7 @@ from src.triage import metrics
 
 OUT = Path("results/combined")
 NAMES = ["Word count", "AI check", "Combined"]
-HOLD_ABOVE = -3.3  # for the shop: picked on its first 219 good and wrong cases
+HOLD_ABOVE = -3.3  # for the shop: picked on the 220 good and wrong cases of the first two shops
 
 
 def real(split: str) -> pd.DataFrame:
@@ -103,12 +103,20 @@ def shop_table(df: pd.DataFrame) -> pd.DataFrame:
                          "good": (~bad).sum()}, index=pd.Index(NAMES, name="check"))
 
 
+def third_table(df: pd.DataFrame) -> pd.DataFrame:
+    """The third shop, with its two kinds of wrong answers apart. Its file has the 30 changed facts first."""
+    result, wrong = shop_table(df), df[df.bad == 1]
+    result.insert(2, "changed_fact_stopped", shop_table(wrong.iloc[:30]).wrong_stopped)
+    result.insert(3, "added_claim_stopped", shop_table(wrong.iloc[30:]).wrong_stopped)
+    return result
+
+
 def main(only_fit: bool) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     fit()
     tables = {"shop_building": shop_table(pd.concat([shop("build"), shop("closed")]))}
     if not only_fit:
-        tables |= {"real": compare(real("fresh")), "shop": shop_table(shop("third"))}
+        tables |= {"real": compare(real("fresh")), "shop": third_table(shop("third"))}
     for name, result in tables.items():
         result.round(4).to_csv(OUT / f"{name}.csv")
         print(f"\n{name}\n{result.round(4).to_string()}")
