@@ -27,3 +27,7 @@ Written on December 25, 2026, before any of the new answers were scored and befo
 As in the shop today, the AI check on shop answers also holds any answer with a new number. The word count there holds an answer with more than one missing word or any new number.
 
 The result is published either way. The weights, the limit and the prompts stay as they are in this commit.
+
+## Added before the new shop was run
+
+The third shop sells bikes. Two questions were reworded because the search did not find the page they are about.

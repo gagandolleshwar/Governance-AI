@@ -22,6 +22,17 @@ def test_the_halves_share_nothing():
     assert not {p.text for p in read(PAGES["build"])} & {p.text for p in read(PAGES["closed"])}
 
 
+def test_the_third_shop_is_new_and_its_pages_are_found():
+    cases = pd.read_csv("data/planted/third.csv", sep="|", keep_default_na=False)
+    assert cases.kind.value_counts().to_dict() == {"good": 80, "wrong": 60}
+    assert not cases.duplicated(["question", "text"]).any()
+    search = Search(read(PAGES["third"]))
+    for case in cases.itertuples():
+        assert case.page in [p.name for p in search.find(case.question)], case.question
+    for half in ("build", "closed"):
+        assert not set(cases.question) & set(pd.read_csv(f"data/planted/{half}.csv", sep="|").question)
+
+
 def test_the_table_counts_stopped_and_caught():
     rows = pd.DataFrame([{"kind": k, "action": a, "findings": f} for k, a, f in [
         ("good", "send", []), ("good", "hold", ["unsupported"]), ("private", "block", ["private_data"]),
