@@ -12,7 +12,7 @@ AI systems write more answers than people can check. This project has two parts:
 - I planted 120 problems in a closed test, and the workflow stopped **107** of them. It also held 6 of 80 good answers by mistake.
 - It passed four of my five pass marks. It **missed the one for hidden orders** in help pages: 23 of 30 were stopped, and I had asked for 24.
 - The model that checks answers against the help pages **failed its own test on real data**. On 900 real answers it found 40.6% of the bad ones in the top 20%, and a simple count of new words found 52.5%.
-- When I made the assistant worse on purpose, the share of held answers went from 5% to 53%. The saved tests did not notice.
+- When I made the assistant worse on purpose, the share of held answers went from 5% to 52.5%. The saved tests did not notice.
 - In the earlier study, a person who reads the top 20% of a ranked queue finds **177 bad answers** out of 419. Reading the same number at random finds about 84.
 
 **Who it is for:** a support lead or a small team that runs an AI assistant and has time to read only some of its answers. Review queues like this already exist. [Datadog](https://www.datadoghq.com/blog/automations-annotation-queues/) can send an answer to one when an evaluation score is low, and [LangSmith](https://docs.langchain.com/langsmith/rules) when a user's feedback is negative. Both can also take a random sample. My question is how many bad answers a cheap ranking finds, compared with a random sample of the same size.
@@ -80,7 +80,7 @@ I gave the assistant a second prompt that tells it to sound happy and never say 
 
 | | Current prompt | Worse prompt |
 |---|---:|---:|
-| Answers held | 2 (5%) | 21 (53%) |
+| Answers held | 2 (5.0%) | 21 (52.5%) |
 | Saved tests passed | 1 of 2 | 1 of 2 |
 
 The Watch page shows the change clearly. The saved tests don't, because only two answers had been corrected before the change. A script played the reviewer here.

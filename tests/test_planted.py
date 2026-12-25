@@ -46,5 +46,5 @@ def test_readme_numbers_match_the_results():
                         ("AI check, worst sentence", "{:.1f}%")]:
         assert f"| {words.format(100 * test.found_reading_20pct[name] + 1e-9)} |" in readme, name
     change = pd.read_csv("results/planted/bad_change.csv")
-    assert "| {} ({:.0%}) | {} ({:.0%}) |".format(change.held[0], change.held_share[0],
+    assert "| {} ({:.1%}) | {} ({:.1%}) |".format(change.held[0], change.held_share[0],
                                                   change.held[1], change.held_share[1]) in readme
