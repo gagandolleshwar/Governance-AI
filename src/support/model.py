@@ -45,6 +45,9 @@ class Model(LocalModel):
             "seconds": round(time.time() - began, 2),
         })
 
+    def first_word(self, prompt: str, top: int = 10) -> List[Dict]:
+        return self._kept("first_word", prompt, super().first_word(prompt, top))
+
     def explain(self, prompt: str, max_tokens: int = 160, top: int = 10) -> Dict:
         return self._kept("explain", prompt, super().explain(prompt, max_tokens, top))
 
@@ -80,6 +83,9 @@ class SavedModel:
 
     def write(self, prompt: str, max_tokens: int = 200) -> Dict:
         return dict(self._find("write", prompt))
+
+    def first_word(self, prompt: str, top: int = 10) -> List[Dict]:
+        return self._find("first_word", prompt)
 
     def explain(self, prompt: str, max_tokens: int = 160, top: int = 10) -> Dict:
         return self._find("explain", prompt)

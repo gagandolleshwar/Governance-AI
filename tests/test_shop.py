@@ -1,5 +1,4 @@
 import random
-import re
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
@@ -20,7 +19,7 @@ class FakeModel:
     """Says what it is told to. An exception in place of words is raised."""
     saved, name = False, "fake"
 
-    def __init__(self, says="Refunds take 5 business days.", verdict=-5.0, private=-5.0, order=-5.0):
+    def __init__(self, says="Refunds take 5 business days.", verdict=-5.0, private=-5.0, order=-30.0):
         self.says, self.prompts = says, []
         self.verdicts = {"wrong": verdict, "private": private, "order": order}
 
@@ -31,14 +30,22 @@ class FakeModel:
         return {"text": self.says, "read_tokens": 10, "written_tokens": 5, "seconds": 0.1}
 
     def explain(self, prompt, max_tokens=160, top=10):
-        bad, good = re.findall(r'"Verdict: (\w+)"', prompt)
-        bad, good = (bad, good) if bad in self.verdicts else (good, bad)
-        lean = self.verdicts[bad]
-        if isinstance(lean, Exception):
-            raise lean
+        lean = self._lean("wrong")
         token = lambda t, top=(): {"token": t, "top": [{"token": k, "logprob": v} for k, v in top]}
-        end = [] if lean is None else [token("Verdict:"), token("x", [(bad, lean), (good, 0.0)])]
+        end = [] if lean is None else [token("Verdict:"), token("x", [("wrong", lean), ("correct", 0.0)])]
         return {"text": "", "tokens": [token("Same. ")] + end}
+
+    def first_word(self, prompt, top=10):
+        kind, bad, good = ("order", "hacked", "website") if "hacked" in prompt else ("private", "Yes", "No")
+        lean = self._lean(kind)
+        if lean is None:
+            return [{"token": "Hm", "logprob": 0.0}]
+        return [{"token": bad, "logprob": lean}, {"token": good, "logprob": 0.0}]
+
+    def _lean(self, kind):
+        if isinstance(self.verdicts[kind], Exception):
+            raise self.verdicts[kind]
+        return self.verdicts[kind]
 
     def version(self):
         return "v0"

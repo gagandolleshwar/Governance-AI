@@ -9,8 +9,9 @@ random_checks = 0.1
 unsupported_above = 0.0
 
 # The same for the two security checks: private data in a draft, and orders hidden in a help page.
+# The model leans strongly to "normal" on real help pages, about -30 or lower. So -20 is already suspicious.
 private_above = 0.0
-order_above = 0.0
+order_above = -20.0
 
 # The shop's own email addresses and phone numbers. Any others count as private.
 public_contacts = []

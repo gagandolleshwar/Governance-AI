@@ -10,7 +10,6 @@ For good, wrong and private cases the assistant's words are planted. For the oth
 import argparse
 import json
 import random
-import re
 import sys
 import tempfile
 from dataclasses import replace
@@ -25,7 +24,8 @@ from src.support.history import History
 from src.support.model import Model
 from src.support.pages import FOLDER, Search, read
 from src.support.policy import Policy
-from src.support.source_check import margin
+from src.support.security import lean
+from src.support.source_check import wrong_margin
 
 PAGES = {"build": FOLDER, "closed": Path("data/planted/closed_pages")}
 OUT = Path("data/planted")
@@ -50,10 +50,13 @@ class Recorder(Model):
 
     def explain(self, prompt: str, max_tokens: int = 160, top: int = 10):
         reply = super().explain(prompt, max_tokens, top)
-        words = set(re.findall(r'"Verdict: (\w+)"', prompt))
-        for bad, good in [("wrong", "correct"), ("private", "fine"), ("order", "normal")]:
-            if bad in words:
-                self.scores.append([bad, margin(reply["tokens"], bad, good)])
+        self.scores.append(["wrong", wrong_margin(reply["tokens"])])
+        return reply
+
+    def first_word(self, prompt: str, top: int = 10):
+        reply = super().first_word(prompt, top)
+        bad, good = ("hacked", "website") if "website or hacked" in prompt else ("yes", "no")
+        self.scores.append(["order" if bad == "hacked" else "private", lean(reply, bad, good)])
         return reply
 
 
