@@ -49,13 +49,15 @@ log = store.Store()
 df = log.answers()
 
 with st.sidebar:
-    st.title("Review queue")
     share = st.slider("Share of answers you have time to read", 5, 100, 20, 5, format="%d%%") / 100
-    st.caption(
-        "The score estimates the chance that a person would call the answer bad. It comes from word counts and "
-        "text features, and it does not check facts. It was only tested on ChatGPT answers from 2023, so on "
-        "other answers it may be off."
+    st.write(
+        "The score estimates the chance that a person would call the answer bad. It looks at words and simple "
+        "text features. It does not check facts, and it was only tested on ChatGPT answers from 2023."
     )
+
+st.title("Review queue")
+st.write("Read the riskiest AI answers first, and mark each one as fine or bad.")
+
 
 def offer_demo() -> None:
     if demo.SOURCE not in set(df.source) and st.button("Load 200 real ChatGPT answers", type="primary"):
@@ -64,19 +66,19 @@ def offer_demo() -> None:
 
 
 if df.empty:
-    st.info("There are no answers yet. Send some to the API, or try the page with real ones.")
+    st.info("There are no answers yet. Load real ones to try the page, or send your own to the API.")
     offer_demo()
     st.stop()
 
 now, left = store.summary(df, share), store.queue(df, share)
 missed = f"{now['random_bad']} of {now['random_read']}" if now["random_read"] else "none yet"
 for column, (label, value, note) in zip(st.columns(4), [
-    ("Left to read", now["left"], f"Out of {now['logged']} answers. It includes a few picked at random."),
+    ("Left to read", now["left"], f"Out of {now['logged']} answers. This includes a few picked at random."),
     ("Read", now["read"], "Answers you have decided on."),
     ("Bad ones found", now["bad"], "Answers you marked as bad."),
     ("Bad in random checks", missed,
-     "Answers below the cut that were read only because they were picked at random. "
-     "This is the only sign of what the score misses. Keep the share the same while you read, or it can be off."),
+     "Answers with a lower score that you read only because they were picked at random. "
+     "They show what the score misses. Keep the share the same while you read, or this can be off."),
 ]):
     column.metric(label, value, help=note)
 
@@ -94,7 +96,7 @@ with read_tab:
         button.button("Undo", on_click=undo, args=(int(row.id), row.note))
 
     if left.empty:
-        st.success("You have read everything in the queue. Raise the share on the left to read more.")
+        st.success("You have read everything in the queue. To read more, raise the share on the left.")
         offer_demo()
     else:
         # Skipped answers come back at the end, in the order they were skipped.
@@ -105,10 +107,11 @@ with read_tab:
         st.subheader("Answer")
         st.text(row.response)
         st.text_input("Note (optional)", key=f"note-{row.id}")
-        fine, bad, later, _ = st.columns([1, 1, 1, 3])
-        fine.button("Looks fine", on_click=save, args=(int(row.id), False), width="stretch")
-        bad.button("It's bad", on_click=save, args=(int(row.id), True), type="primary", width="stretch")
-        later.button("Skip for now", on_click=skip, args=(int(row.id),), width="stretch")
+        fine, bad, later, _ = st.columns([1, 1, 1, 1])
+        # Both choices look the same, so that the page does not lean toward one of them.
+        fine.button("Mark as fine", on_click=save, args=(int(row.id), False), shortcut="F", width="stretch")
+        bad.button("Mark as bad", on_click=save, args=(int(row.id), True), shortcut="B", width="stretch")
+        later.button("Skip for now", on_click=skip, args=(int(row.id),), shortcut="S", width="stretch")
         # Closed at first, so the score does not make up the reader's mind.
         with st.expander("Why is this in the queue?"):
             if store.in_top(df, share)[row.name]:
@@ -136,8 +139,8 @@ with done_tab:
             st.write(f"You agree with the people who labeled this set on "
                      f"**{int((known.bad == known.known_bad).sum())} of {len(known)}** answers.")
         st.dataframe(shown[columns], hide_index=True, column_config={
-            "risk": st.column_config.NumberColumn(format="%.2f"), "you_said": "you said",
-            "labelers_said": "labelers said"})
+            "risk": st.column_config.NumberColumn("score", format="percent"), "you_said": "you said",
+            "labelers_said": "labelers said", "prompt": "question", "response": "answer"})
         st.download_button("Download decisions", shown[columns].to_csv(index=False), "decisions.csv", "text/csv")
 
 with days_tab:
@@ -148,11 +151,11 @@ with days_tab:
                         marker=dict(size=8), customdata=days.logged,
                         hovertemplate="%{x|%b %d}: %{y:.1%} on average, %{customdata} answers<extra></extra>")
         fig.update_layout(template="plotly_white", height=320, margin=dict(t=30, b=10, l=10, r=10),
-                          title="Average risk score of the answers logged each day",
+                          title="Average score of the answers logged each day",
                           yaxis=dict(tickformat=".0%", rangemode="tozero"))
         st.plotly_chart(fig)
     st.dataframe(days, hide_index=True, column_config={
-        "average_risk": st.column_config.NumberColumn("average risk", format="percent"),
+        "average_risk": st.column_config.NumberColumn("average score", format="percent"),
         "random_checks_read": "random checks read", "random_checks_bad": "random checks bad"})
     if len(days) == 1:
         st.caption("There is only one day so far. A trend shows up once answers come in on more days.")

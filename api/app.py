@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, BeforeValidator, StringConstraints
 
 from src.review import store
@@ -55,6 +56,8 @@ async def start(app: FastAPI):
 
 
 app = FastAPI(title="Answer review", version="2.0", lifespan=start)
+# Without this, a web page could point its own address at this machine and read the log through the browser.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 
 @app.get("/health")

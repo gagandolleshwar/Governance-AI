@@ -7,7 +7,7 @@ def client(tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("REVIEW_DB", str(tmp_path_factory.mktemp("db") / "review.db"))
         from api.app import app
-        with TestClient(app) as client:
+        with TestClient(app, base_url="http://localhost") as client:
             yield client
 
 
@@ -47,3 +47,7 @@ def test_half_an_emoji_does_not_break_it(client):
     reply = client.post("/answers", content=body, headers={"Content-Type": "application/json"})
     assert reply.status_code == 201
     assert "Hello ?" in [a["response"] for a in client.get("/queue", params={"share": 1}).json()]
+
+
+def test_other_host_names_are_refused(client):
+    assert client.get("/queue", headers={"Host": "evil.example"}).status_code == 400

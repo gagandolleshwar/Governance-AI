@@ -6,7 +6,7 @@
 | `replies_dev.jsonl.gz`, `replies_test.jsonl.gz` | Every raw reply from the small judge and the repeat check |
 | `big_judge_dev.jsonl.gz`, `big_judge_test.jsonl.gz` | Every raw reply from the big judge |
 
-**Source.** The "general" part of [HaluEval](https://arxiv.org/abs/2305.11747) by Li et al., 2023, from the Apache-2.0 copy at [pminervini/HaluEval](https://huggingface.co/datasets/pminervini/HaluEval). `scripts/fetch_real_answers.py` rebuilds it. The labels are theirs, and I did not change any.
+**Source.** The "general" part of [HaluEval](https://arxiv.org/abs/2305.11747) by Li et al., 2023, from the Apache-2.0 copy at [pminervini/HaluEval](https://huggingface.co/datasets/pminervini/HaluEval). `scripts/fetch_real_answers.py` rebuilds it. The labels are theirs, and I did not change any. The authors' own release is under the MIT license, saved here as `LICENSE-HaluEval`.
 
 **Halves.** A hash of the question picks the half, so no question is in both.
 
