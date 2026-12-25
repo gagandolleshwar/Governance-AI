@@ -9,3 +9,5 @@ experiments
 tests
 data/review.db*
 data/real/raw
+data/source/raw
+data/source/parts

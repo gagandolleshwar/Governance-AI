@@ -1,0 +1,93 @@
+"""Ask a local model if real answers are supported by their source, and save every raw reply.
+
+run_source.py reads the saved replies, so you only need this to collect them again:
+
+    ollama pull gemma3:4b
+    python scripts/collect_source_check.py --split dev
+
+It can be stopped and started again. Finished answers are skipped.
+The model sees the source, the question and the answer. It never sees what people marked.
+"""
+
+import argparse
+import gzip
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.support import ragtruth, source_check
+from src.triage.local_model import LocalModel
+
+PARTS = Path("data/source/parts")
+
+
+def read(path: Path) -> list:
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line]
+
+
+def collect(args) -> None:
+    df = ragtruth.load()
+    # The marks never reach the model.
+    rows = df.loc[df.split == args.split, ["source_id", "question", "source", "answer"]].reset_index()
+    # Whole questions go to one machine, because the model can reuse a source it has just read.
+    mine = sorted(rows.source_id.unique())[args.shard :: args.shards]
+    rows = rows[rows.source_id.isin(mine)].sort_values(["source_id", "row"]).head(args.limit)
+    PARTS.mkdir(parents=True, exist_ok=True)
+    out = PARTS / f"{args.split}_{args.shard}of{args.shards}.jsonl"
+    done = {r["row"] for r in read(out)}
+    todo = [r for r in rows.itertuples(index=False) if r.row not in done]
+    model, start = LocalModel(args.model, args.url), time.time()
+    with out.open("a", encoding="utf-8") as f:
+        for i, r in enumerate(todo, 1):
+            began = time.time()
+            whole = source_check.ask_whole(model, r.source, r.question, r.answer)
+            between = time.time()
+            each = source_check.ask_sentences(model, r.source, r.question, r.answer)
+            f.write(json.dumps({
+                "row": int(r.row), "model": args.model,
+                "whole": whole, "whole_seconds": round(between - began, 2),
+                "sentences": each, "sentences_seconds": round(time.time() - between, 2),
+            }, ensure_ascii=False) + "\n")
+            f.flush()
+            if i % 10 == 0 or i == len(todo):
+                print(f"{i} of {len(todo)}, {(time.time() - start) / i:.1f}s each", flush=True)
+
+
+def join(split: str, folder: str) -> None:
+    """Puts the parts from every machine into data/source/replies_<split>.jsonl.gz, without the sentences' text.
+
+    The answers are not in this repo, so the sentence is left out and its place in the answer is kept.
+    """
+    found = {r["row"]: r for path in sorted(Path(folder).rglob(f"{split}_*.jsonl")) for r in read(path)}
+    df = ragtruth.load()
+    wanted = df.index[df.split == split]
+    missing = [row for row in wanted if row not in found]
+    if missing:
+        raise SystemExit(f"{len(missing)} answers have no reply. Finish collecting first.")
+    lines = []
+    for row in wanted:
+        r = dict(found[row])
+        r["sentences"] = [s["first_word"] for s in r["sentences"]]
+        lines.append(json.dumps(r, ensure_ascii=False) + "\n")
+    out = f"data/source/replies_{split}.jsonl.gz"
+    with open(out, "wb") as f, gzip.GzipFile(filename="", fileobj=f, mode="wb", mtime=0) as z:
+        z.write("".join(lines).encode("utf-8"))
+    print(f"Saved the replies for {len(lines)} answers to {out}")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--split", choices=["dev", "test"], default="dev")
+    p.add_argument("--model", default="gemma3:4b")
+    p.add_argument("--url", default="http://127.0.0.1:11434", help="where Ollama runs")
+    p.add_argument("--shard", type=int, default=0, help="which part to do, counting from 0")
+    p.add_argument("--shards", type=int, default=1, help="how many parts to cut the split into")
+    p.add_argument("--limit", type=int, help="stop after this many answers, to try things out")
+    p.add_argument("--join", metavar="FOLDER", help="join the parts in this folder instead of asking")
+    args = p.parse_args()
+    join(args.split, args.join) if args.join else collect(args)

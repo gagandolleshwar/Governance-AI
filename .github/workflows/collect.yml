@@ -10,7 +10,7 @@ on:
         type: choice
         options: [dev, test]
       signals:
-        description: What to collect. "compare" needs "repeat" before it, and "big_judge" is best run alone.
+        description: What to collect. "compare" needs "repeat" before it. Run "big_judge" and "source_check" alone.
         default: judge repeat compare
       shards:
         description: Which of the 16 parts, with spaces between them. Empty means all.
@@ -21,7 +21,7 @@ permissions:
 env:
   SHARDS: 16
   ANSWERS: qwen2.5:3b  # writes the repeat answers
-  JUDGE: gemma3:4b     # judges, and compares the answer with the repeats
+  JUDGE: gemma3:4b     # judges, compares the answer with the repeats, and checks answers against a source
   BIG_JUDGE: gemma3:12b
 
 jobs:
@@ -80,6 +80,11 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           while read -r signal model; do
+            if [ "$signal" = source_check ]; then
+              python scripts/collect_source_check.py --model "$model" \
+                --split "$SPLIT" --shard "$SHARD" --shards "$SHARDS"
+              continue
+            fi
             python scripts/collect_signals.py "$signal" --model "$model" \
               --split "$SPLIT" --shard "$SHARD" --shards "$SHARDS"
           done < /tmp/plan
@@ -89,5 +94,6 @@ jobs:
           name: replies-${{ matrix.shard }}
           path: |
             data/real/raw/
+            data/source/parts/
             /tmp/ollama.log
           if-no-files-found: error

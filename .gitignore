@@ -24,3 +24,7 @@ data/real/raw/
 
 # The review log, with whatever answers people put in it
 data/review.db*
+
+# Downloaded answers and unjoined replies for the source check
+data/source/raw/
+data/source/parts/
