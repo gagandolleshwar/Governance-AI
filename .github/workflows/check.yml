@@ -26,8 +26,10 @@ jobs:
         run: pytest -q tests/test_results.py
       - name: Rebuild the results on real answers
         run: python run_real.py
+      - name: Rebuild the tables for planted problems
+        run: python run_planted.py
       - name: Check that nothing changed
-        run: git diff --exit-code results/real
+        run: git diff --exit-code results/real results/planted
 
   docker:
     runs-on: ubuntu-latest
@@ -41,6 +43,9 @@ jobs:
           curl -sf localhost:8000/answers -H "Content-Type: application/json" \
             -d '{"prompt": "Who won the match?", "response": "I am sorry, as an AI I do not have that data."}'
           curl -sf localhost:8000/queue | grep "Who won the match?"
+          curl -sf localhost:8000/ask -H "Content-Type: application/json" \
+            -d '{"question": "Can I use two discount codes?"}' | grep '"waiting"'
+          curl -sf localhost:8000/reviews | grep "discount code"
           curl -sf localhost:8501/_stcore/health
       - if: failure()
         run: docker compose logs

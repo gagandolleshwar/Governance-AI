@@ -12,8 +12,10 @@ from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, BeforeValidator, StringConstraints
 
+from api import shop
 from src.review import store
 from src.review.scorer import Scorer
+from src.support.desk import open_desk
 
 # JSON can carry half of an emoji, which cannot be saved. It becomes a question mark.
 Clean = BeforeValidator(lambda text: text.encode("utf-8", "replace").decode() if isinstance(text, str) else text)
@@ -52,10 +54,12 @@ class Decision(BaseModel):
 async def start(app: FastAPI):
     app.state.scorer = Scorer()  # takes a few seconds, so it happens once
     app.state.store = store.Store()
+    app.state.desk = open_desk()
     yield
 
 
 app = FastAPI(title="Answer review", version="2.0", lifespan=start)
+app.include_router(shop.router)
 # Without this, a web page could point its own address at this machine and read the log through the browser.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 

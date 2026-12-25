@@ -1,0 +1,8 @@
+ranking,found_reading_10pct,found_reading_20pct,found_reading_30pct,right_flags_20pct,auc,found_low,found_high,more_than_baseline,more_low,more_high
+Longest first,0.2438,0.4625,0.5875,0.4111,0.7293,0.3963,0.5374,-0.0621,-0.1202,0.008
+New numbers,0.2389,0.3234,0.408,0.2875,0.5897,0.2735,0.3766,-0.2012,-0.2826,-0.1171
+Share of words missing,0.1938,0.4125,0.5688,0.3667,0.7424,0.3339,0.4869,-0.1121,-0.1847,-0.0401
+Words missing from the source,0.3625,0.5246,0.6641,0.4663,0.8098,0.4605,0.5882,0.0,0.0,0.0
+"AI check, whole answer",0.1375,0.3062,0.3938,0.2722,0.5948,0.2378,0.3798,-0.2183,-0.3114,-0.1244
+"AI check, worst sentence",0.125,0.2375,0.3812,0.2111,0.5529,0.1613,0.3032,-0.2871,-0.381,-0.2054
+"AI check, explains first",0.225,0.4062,0.575,0.3611,0.74,0.3408,0.4815,-0.1183,-0.2,-0.0239
